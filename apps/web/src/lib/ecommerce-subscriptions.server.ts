@@ -58,6 +58,11 @@ export type EcommerceCustomer = {
 /** A subscription only grants access in these states. */
 const ENTITLED_STATUSES: EcommerceSubscriptionStatus[] = ['active', 'trialing'];
 
+const STORE_REQUEST_TIMEOUT_MS = 10_000;
+
+const isStoreConfigured = (): boolean =>
+	Boolean(process.env.ECOMMERCE_API_URL?.trim() && process.env.ECOMMERCE_STORE_ID?.trim());
+
 const storeUrl = (path: string) =>
 	`${process.env.ECOMMERCE_API_URL}/store/${process.env.ECOMMERCE_STORE_ID}${path}`;
 
@@ -92,12 +97,13 @@ export const requireUserId = async (request: Request): Promise<string> => {
 
 /** The store customer for a MySQL user, or null before their first checkout. */
 const getCustomer = async (userId: string): Promise<EcommerceCustomer | null> => {
-	if (!process.env.ECOMMERCE_API_URL || !process.env.ECOMMERCE_STORE_ID) {
+	if (!isStoreConfigured()) {
 		return null;
 	}
 	const query = new URLSearchParams({ external_id: requireNonEmpty(userId, 'User ID') });
 	const response = await fetch(storeUrl(`/customers?${query.toString()}`), {
 		method: 'GET',
+		signal: AbortSignal.timeout(STORE_REQUEST_TIMEOUT_MS),
 		headers: storeHeaders(),
 	});
 
@@ -181,8 +187,15 @@ export const createManageUserSubscriptionUrl = async ({
 	subscriptionId: string;
 }): Promise<string> => {
 	const userId = await requireUserId(request);
+	if (!isStoreConfigured()) {
+		throw apiError(
+			409,
+			'Subscription changes & cancellations for INR Cashfree plans are handled directly by MediQuore support (mediquore@gmail.com).',
+		);
+	}
 	const response = await fetch(storeUrl('/billing/portal-session'), {
 		method: 'POST',
+		signal: AbortSignal.timeout(STORE_REQUEST_TIMEOUT_MS),
 		headers: storeHeaders(),
 		body: JSON.stringify({
 			external_user_id: requireNonEmpty(userId, 'User ID'),

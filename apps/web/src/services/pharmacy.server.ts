@@ -1,13 +1,14 @@
+import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { apiError } from '@/lib/api.server';
 import { db } from '@/lib/db.server';
-import { createNotification, recordAuditLog } from '@/services/audit.server';
+import { recordAuditLog } from '@/services/audit.server';
 
 export type ExpiryAlertLevel = 'EXPIRED' | 'CRITICAL' | 'UPCOMING' | 'SAFE';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-export function startOfUtcDay(date: Date = new Date()): Date {
+function startOfUtcDay(date: Date = new Date()): Date {
 	return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
 }
 
@@ -18,7 +19,7 @@ export function startOfUtcDay(date: Date = new Date()): Date {
  * - UPCOMING: 31 to 60 days
  * - SAFE: more than 60 days
  */
-export function classifyBatchExpiry(expiryDate: Date, referenceDate: Date = new Date()): {
+function classifyBatchExpiry(expiryDate: Date, referenceDate: Date = new Date()): {
 	level: ExpiryAlertLevel;
 	daysRemaining: number;
 } {
@@ -35,17 +36,28 @@ export function classifyBatchExpiry(expiryDate: Date, referenceDate: Date = new 
 export async function listBatchesWithExpiryAlerts(params: {
 	hospitalId: string;
 	branchId?: string | null;
+	limit?: number;
 }) {
+	const take = Math.min(Math.max(params.limit ?? 500, 1), 1000);
 	const batches = await db.medicineBatch.findMany({
 		where: {
 			hospitalId: params.hospitalId,
 			...(params.branchId ? { branchId: params.branchId } : {}),
 		},
-		include: {
-			medicine: true,
-			supplier: true,
+		select: {
+			id: true,
+			medicineId: true,
+			batchNumber: true,
+			manufacturingDate: true,
+			expiryDate: true,
+			purchaseDate: true,
+			availableQuantity: true,
+			isBlocked: true,
+			medicine: { select: { name: true, sku: true } },
+			supplier: { select: { name: true } },
 		},
 		orderBy: { expiryDate: 'asc' },
+		take,
 	});
 
 	return batches.map((batch) => {
@@ -84,21 +96,29 @@ export async function runDailyExpiryCheck(params: {
 			availableQuantity: { gt: 0 },
 			expiryDate: { lte: windowEnd },
 		},
-		include: { medicine: true },
+		select: {
+			id: true,
+			medicineId: true,
+			batchNumber: true,
+			expiryDate: true,
+			availableQuantity: true,
+			isBlocked: true,
+			medicine: { select: { name: true } },
+		},
 		orderBy: { expiryDate: 'asc' },
+		take: 1000,
 	});
 
 	const summary = { expired: 0, critical: 0, upcoming: 0 };
+	const batchIdsToBlock: string[] = [];
+	const notifications: Prisma.NotificationCreateManyInput[] = [];
 
 	for (const batch of expiringBatches) {
 		const { level, daysRemaining } = classifyBatchExpiry(batch.expiryDate, todayUtc);
 		if (level === 'EXPIRED') {
 			summary.expired += 1;
 			if (!batch.isBlocked) {
-				await db.medicineBatch.update({
-					where: { id: batch.id },
-					data: { isBlocked: true },
-				});
+				batchIdsToBlock.push(batch.id);
 			}
 		} else if (level === 'CRITICAL') {
 			summary.critical += 1;
@@ -107,28 +127,40 @@ export async function runDailyExpiryCheck(params: {
 		}
 
 		if (level !== 'SAFE') {
-			await createNotification({
+			notifications.push({
 				hospitalId: params.hospitalId,
 				recipientRole: 'PHARMACY_MANAGER',
 				category: 'PHARMACY_EXPIRY',
-				title: `${level}: ${batch.medicine.name} (Batch ${batch.batchNumber})`,
+				channel: 'IN_APP',
+				title: `${level}: ${batch.medicine.name} (Batch ${batch.batchNumber})`.slice(0, 200),
 				message:
 					level === 'EXPIRED'
 						? `Batch ${batch.batchNumber} expired ${Math.abs(daysRemaining)} day(s) ago and is blocked from dispensing.`
 						: `Batch ${batch.batchNumber} (${batch.availableQuantity} units) expires in ${daysRemaining} day(s).`,
-				metadata: { batchId: batch.id, medicineId: batch.medicineId, alertLevel: level },
+				metadataJson: { batchId: batch.id, medicineId: batch.medicineId, alertLevel: level },
 			});
 		}
 	}
 
-	await recordAuditLog({
-		hospitalId: params.hospitalId,
-		actorUserId: params.actorUserId ?? null,
-		action: 'PHARMACY_DAILY_EXPIRY_CHECK',
-		entityType: 'medicine_batches',
-		entityId: params.hospitalId,
-		metadata: summary,
-	});
+	await Promise.all([
+		batchIdsToBlock.length > 0
+			? db.medicineBatch.updateMany({
+					where: { id: { in: batchIdsToBlock }, hospitalId: params.hospitalId },
+					data: { isBlocked: true },
+				})
+			: Promise.resolve(),
+		notifications.length > 0
+			? db.notification.createMany({ data: notifications })
+			: Promise.resolve(),
+		recordAuditLog({
+			hospitalId: params.hospitalId,
+			actorUserId: params.actorUserId ?? null,
+			action: 'PHARMACY_DAILY_EXPIRY_CHECK',
+			entityType: 'medicine_batches',
+			entityId: params.hospitalId,
+			metadata: summary,
+		}),
+	]);
 
 	return summary;
 }
@@ -159,6 +191,32 @@ export async function dispenseMedicineFefo(params: {
 	const todayUtc = startOfUtcDay();
 
 	return db.$transaction(async (tx) => {
+		if (params.patientId) {
+			const patient = await tx.patient.findFirst({
+				where: { id: params.patientId, hospitalId: params.hospitalId },
+				select: { id: true },
+			});
+			if (!patient) {
+				throw apiError(404, 'Patient not found for authorized hospital.');
+			}
+		}
+		if (params.prescriptionId) {
+			const prescription = await tx.prescription.findFirst({
+				where: { id: params.prescriptionId, hospitalId: params.hospitalId },
+				select: { id: true },
+			});
+			if (!prescription) {
+				throw apiError(404, 'Prescription not found for authorized hospital.');
+			}
+		}
+
+		const uniqueMedicineIds = [...new Set(params.items.map((item) => item.medicineId))];
+		const medicines = await tx.medicine.findMany({
+			where: { id: { in: uniqueMedicineIds }, hospitalId: params.hospitalId, isActive: true },
+			select: { id: true, name: true, unitPriceInr: true },
+		});
+		const medicineMap = new Map(medicines.map((med) => [med.id, med]));
+
 		const allocatedLines: Array<{
 			medicineId: string;
 			medicineBatchId: string;
@@ -176,9 +234,7 @@ export async function dispenseMedicineFefo(params: {
 				throw apiError(400, 'Dispense quantity must be a positive integer.');
 			}
 
-			const medicine = await tx.medicine.findFirst({
-				where: { id: reqItem.medicineId, hospitalId: params.hospitalId, isActive: true },
-			});
+			const medicine = medicineMap.get(reqItem.medicineId);
 			if (!medicine) {
 				throw apiError(404, `Medicine not found for authorized hospital.`);
 			}
@@ -278,7 +334,7 @@ export async function dispenseMedicineFefo(params: {
 			}
 		}
 
-		const suffix = `${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
+		const suffix = randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase();
 		const invoice = await tx.invoice.create({
 			data: {
 				hospitalId: params.hospitalId,

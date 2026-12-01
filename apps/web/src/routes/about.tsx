@@ -75,7 +75,7 @@ export default function AboutPage() {
 						<div>
 							<h2 style={{ fontSize: 22, fontWeight: 600 }}>Verified 2–4 Hour Handover</h2>
 							<p style={{ fontSize: 13, color: 'var(--mq-text-secondary)', lineHeight: 1.8, marginTop: 12 }}>
-								Every Phase-1 workspace on <strong>md.mediquore.com</strong> is manually verified for medical credentials and configured by operations within 2–4 business hours of payment settlement via Razorpay or Cashfree.
+								Every Phase-1 workspace on <strong>md.mediquore.com</strong> is manually verified for medical credentials and configured by operations within 2–4 business hours of payment settlement via Cashfree Payments.
 							</p>
 						</div>
 						<div className="about-icon-row">

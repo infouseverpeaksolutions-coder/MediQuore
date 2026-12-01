@@ -4,15 +4,29 @@ import { ArrowRight, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { safeNext } from '@/lib/auth-form';
 
 type Result = { error?: string; success?: boolean };
+type AuthFieldName = 'name' | 'email' | 'password' | 'consent';
 
 export function AuthForm({ mode }: { mode: 'login' | 'signup' | 'reset' }) {
 	const [showPassword, setShowPassword] = useState(false);
+	const [invalidFields, setInvalidFields] = useState<Partial<Record<AuthFieldName, boolean>>>({});
 	const [params] = useSearchParams();
 	const next = safeNext(params.get('next'));
 	const fetcher = useFetcher<Result>();
 	const pending = fetcher.state !== 'idle';
 	const signup = mode === 'signup';
 	const reset = mode === 'reset';
+
+	const syncFieldValidity = (field: AuthFieldName, target: HTMLInputElement, onlyClear = false) => {
+		const isValid = target.validity.valid;
+		if (onlyClear) {
+			if (isValid && invalidFields[field]) {
+				setInvalidFields((prev) => ({ ...prev, [field]: false }));
+			}
+			return;
+		}
+		const hasUserInvalid = target.matches(':user-invalid') || !isValid;
+		setInvalidFields((prev) => ({ ...prev, [field]: hasUserInvalid }));
+	};
 
 	return (
 		<section className="auth-section">
@@ -41,12 +55,41 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' | 'reset' }) {
 						{signup && (
 							<div className="field">
 								<label htmlFor="name">Doctor / Admin Name</label>
-								<input id="name" name="name" autoComplete="name" placeholder="Dr. K. Rao" required maxLength={150} />
+								<input
+									id="name"
+									name="name"
+									autoComplete="name"
+									placeholder="Dr. K. Rao"
+									required
+									maxLength={150}
+									aria-invalid={invalidFields.name ? 'true' : 'false'}
+									onBlur={(e) => {
+										if (e.currentTarget.value.length > 0) syncFieldValidity('name', e.currentTarget);
+									}}
+									onChange={(e) => syncFieldValidity('name', e.currentTarget, true)}
+									onInvalid={(e) => syncFieldValidity('name', e.currentTarget)}
+								/>
 							</div>
 						)}
 						<div className="field">
 							<label htmlFor="email">Email address</label>
-							<input id="email" name="email" type="email" autoComplete="email" placeholder="doctor@clinic.com" required maxLength={254} />
+							<input
+								id="email"
+								name="email"
+								type="email"
+								autoComplete="email"
+								autoCapitalize="none"
+								spellCheck={false}
+								placeholder="doctor@clinic.com"
+								required
+								maxLength={254}
+								aria-invalid={invalidFields.email ? 'true' : 'false'}
+								onBlur={(e) => {
+									if (e.currentTarget.value.length > 0) syncFieldValidity('email', e.currentTarget);
+								}}
+								onChange={(e) => syncFieldValidity('email', e.currentTarget, true)}
+								onInvalid={(e) => syncFieldValidity('email', e.currentTarget)}
+							/>
 						</div>
 						{!reset && (
 							<>
@@ -61,14 +104,22 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' | 'reset' }) {
 											placeholder={signup ? 'At least 8 characters' : 'Enter your password'}
 											required
 											minLength={8}
+											maxLength={128}
+											aria-invalid={invalidFields.password ? 'true' : 'false'}
+											onBlur={(e) => {
+												if (e.currentTarget.value.length > 0) syncFieldValidity('password', e.currentTarget);
+											}}
+											onChange={(e) => syncFieldValidity('password', e.currentTarget, true)}
+											onInvalid={(e) => syncFieldValidity('password', e.currentTarget)}
 										/>
 										<button
 											className="password-toggle"
 											type="button"
+											aria-pressed={showPassword}
 											aria-label={showPassword ? 'Hide password' : 'Show password'}
 											onClick={() => setShowPassword(!showPassword)}
 										>
-											{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+											{showPassword ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
 										</button>
 									</div>
 								</div>
@@ -81,7 +132,14 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' | 'reset' }) {
 						)}
 						{signup && (
 							<label className="checkbox-label">
-								<input type="checkbox" name="consent" required />
+								<input
+									type="checkbox"
+									name="consent"
+									required
+									aria-invalid={invalidFields.consent ? 'true' : 'false'}
+									onChange={(e) => syncFieldValidity('consent', e.currentTarget)}
+									onInvalid={(e) => syncFieldValidity('consent', e.currentTarget)}
+								/>
 								<span>
 									I agree to the <Link to="/terms">Terms of Use</Link> and <Link to="/privacy">Privacy Policy (DPDP)</Link>. Do not submit patient medical records here.
 								</span>

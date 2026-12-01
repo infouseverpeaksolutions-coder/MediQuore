@@ -525,6 +525,7 @@ model MedicineBatch {
 
   @@unique([hospitalId, medicineId, batchNumber])
   @@index([hospitalId, branchId, medicineId, expiryDate])
+  @@index([hospitalId, expiryDate, availableQuantity])
   @@index([expiryDate, availableQuantity])
   @@map("medicine_batches")
 }

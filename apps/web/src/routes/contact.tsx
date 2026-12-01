@@ -1,16 +1,17 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { AlertCircle, AlertTriangle, ArrowRight, CheckCircle2 } from 'lucide-react';
 import type { Route } from './+types/contact';
 import { seo } from '@/lib/seo';
 import { SITE } from '@/constants/site';
+import { isValidEmail } from '@/lib/validation';
 
 export function meta({ matches, location }: Route.MetaArgs) {
 	return seo(
 		{ matches, location },
 		{
-			title: 'Contact Support & Onboarding — MediQuore',
+			title: 'Contact Us — MediQuore',
 			description:
-				'Reach the MediQuore team for onboarding questions, billing & GST inquiries, or DPDP privacy support.',
+				'Contact MediQuore for clinic onboarding, INR billing & GST inquiries, refunds, or DPDP privacy support.',
 			image: SITE.hero,
 		},
 	);
@@ -20,6 +21,7 @@ type ContactField = 'name' | 'email' | 'message';
 
 export default function ContactPage() {
 	const baseId = useId();
+	const successRef = useRef<HTMLDivElement>(null);
 	const [name, setName] = useState('');
 	const [email, setEmail] = useState('');
 	const [topic, setTopic] = useState('Plan Onboarding & Credentials');
@@ -34,13 +36,19 @@ export default function ContactPage() {
 	const [serverError, setServerError] = useState('');
 	const [ticketId, setTicketId] = useState('');
 
+	useEffect(() => {
+		if (ticketId) {
+			successRef.current?.focus();
+		}
+	}, [ticketId]);
+
 	const validate = (key: ContactField, value: string): string => {
 		const trimmed = value.trim();
 		if (key === 'name') {
 			return trimmed.length >= 2 ? '' : 'Enter your name (at least 2 characters).';
 		}
 		if (key === 'email') {
-			return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)
+			return isValidEmail(trimmed)
 				? ''
 				: 'Enter an email address in the format you@example.com.';
 		}
@@ -84,9 +92,9 @@ export default function ContactPage() {
 					message: message.trim(),
 				}),
 			});
-			const data = await res.json() as { error?: string; ticketId?: string };
-			if (!res.ok || !data.ticketId) {
-				setServerError(data.error || 'Could not send message. Please try again.');
+			const data = (await res.json().catch(() => null)) as { error?: string; ticketId?: string } | null;
+			if (!res.ok || !data?.ticketId) {
+				setServerError(data?.error || 'Could not send message. Please try again.');
 				return;
 			}
 			setTicketId(data.ticketId);
@@ -101,7 +109,7 @@ export default function ContactPage() {
 	return (
 		<main id="main" className="page-main" style={{ background: 'var(--mq-mint-pale)', paddingBottom: 72 }}>
 			<div className="page-top">
-					<h1>Contact MediQuore</h1>
+				<h1>Contact Us</h1>
 				<p>
 					Reach out for onboarding assistance, GST invoices, DPDP privacy inquiries, or partnership questions.
 				</p>
@@ -134,9 +142,9 @@ export default function ContactPage() {
 					</div>
 
 					{ticketId ? (
-						<div className="success-notice" role="status">
+						<div ref={successRef} tabIndex={-1} className="success-notice" role="status">
 							<p style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
-								<CheckCircle2 size={18} /> Message Received ({ticketId})
+								<CheckCircle2 size={18} aria-hidden="true" /> Message Received ({ticketId})
 							</p>
 							<p style={{ marginTop: 8 }}>
 								Thank you, <strong>{name}</strong>. Our support team will reply to <strong>{email}</strong> shortly.
@@ -154,10 +162,14 @@ export default function ContactPage() {
 										name="name"
 										type="text"
 										required
+										maxLength={160}
 										autoComplete="name"
 										placeholder="Your full name"
 										value={name}
-										onChange={(e) => setName(e.target.value)}
+										onChange={(e) => {
+											setName(e.target.value);
+											if (touched.name && !validate('name', e.target.value)) setLiveAnnouncement('');
+										}}
 										onBlur={() => {
 											setTouched((p) => ({ ...p, name: true }));
 											const msg = validate('name', name);
@@ -182,12 +194,16 @@ export default function ContactPage() {
 										name="email"
 										type="email"
 										required
+										maxLength={254}
 										autoComplete="email"
 										autoCapitalize="none"
 										spellCheck={false}
 										placeholder="you@clinic.com"
 										value={email}
-										onChange={(e) => setEmail(e.target.value)}
+										onChange={(e) => {
+											setEmail(e.target.value);
+											if (touched.email && !validate('email', e.target.value)) setLiveAnnouncement('');
+										}}
 										onBlur={() => {
 											setTouched((p) => ({ ...p, email: true }));
 											const msg = validate('email', email);
@@ -231,7 +247,10 @@ export default function ContactPage() {
 									maxLength={1200}
 									placeholder="How can our onboarding or support team help you?"
 									value={message}
-									onChange={(e) => setMessage(e.target.value)}
+									onChange={(e) => {
+										setMessage(e.target.value);
+										if (touched.message && !validate('message', e.target.value)) setLiveAnnouncement('');
+									}}
 									onBlur={() => {
 										setTouched((p) => ({ ...p, message: true }));
 										const msg = validate('message', message);

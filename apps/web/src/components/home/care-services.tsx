@@ -4,7 +4,7 @@ import { coreCapabilities } from '@/data/mediquore';
 
 export function CareServices() {
 	return (
-		<section id="care" className="section care-section" aria-labelledby="capabilities-title">
+		<section id="care" className="section care-section deferred-section" aria-labelledby="capabilities-title">
 			<div className="section-marker">
 					<h2 id="capabilities-title">
 					Faster OPD workflows.<br />

@@ -3,7 +3,7 @@ import { faqs } from '@/data/mediquore';
 
 export function Faq() {
 	return (
-		<section id="faq" className="section faq-section" aria-labelledby="faq-title">
+		<section id="faq" className="section faq-section deferred-section" aria-labelledby="faq-title">
 			<div className="section-marker">
 					<h2 id="faq-title">
 					Clear answers on onboarding,<br />

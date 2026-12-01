@@ -12,7 +12,7 @@ export function SpecialtiesShowcase() {
 		: clinicalSpecialties.filter((spec) => spec.category === selectedCategory);
 
 	return (
-		<section id="specialties" className="directory-band" aria-labelledby="specialties-title">
+		<section id="specialties" className="directory-band deferred-section" aria-labelledby="specialties-title">
 			<div className="section">
 				<div className="section-heading">
 					<div className="section-marker">

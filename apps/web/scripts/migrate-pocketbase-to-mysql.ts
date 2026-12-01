@@ -173,12 +173,12 @@ async function main() {
 				await prisma.user.create({
 					data: {
 						email: normalizedEmail,
-						name: item.name?.trim() || normalizedEmail.split('@')[0],
+						name: (item.name?.trim() || normalizedEmail.split('@')[0]).slice(0, 160),
 						// Preserve bcrypt hash marker if provided, else force safe reset before first login.
 						passwordHash: item.passwordHash && item.passwordHash.startsWith('$2') ? item.passwordHash : '$2_RESET_REQUIRED$',
 						verified: Boolean(item.verified),
 						emailVisibility: Boolean(item.emailVisibility),
-						avatarUrl: item.avatar ?? null,
+						avatarUrl: item.avatar ? String(item.avatar).slice(0, 500) : null,
 						legacyPbId: item.id,
 						createdAt: item.created ? new Date(item.created) : undefined,
 					},

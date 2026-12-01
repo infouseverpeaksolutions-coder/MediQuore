@@ -80,10 +80,11 @@ export default function HospitalPage() {
 		}
 		const target = document.getElementById('hospital-demo');
 		if (target) {
-			target.scrollIntoView({ behavior: 'smooth' });
+			const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			target.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth' });
 			const firstInput = target.querySelector<HTMLInputElement>('input');
 			if (firstInput) {
-				window.setTimeout(() => firstInput.focus({ preventScroll: true }), 400);
+				window.setTimeout(() => firstInput.focus({ preventScroll: true }), prefersReduced ? 0 : 400);
 			}
 		}
 	};
@@ -219,7 +220,7 @@ export default function HospitalPage() {
 			</section>
 
 			{/* SECTION 5: PHARMACY MANAGEMENT & BATCH EXPIRY TRACKING */}
-			<section id="hospital-pharmacy" className="ai-band" aria-labelledby="pharmacy-title">
+			<section id="hospital-pharmacy" className="ai-band deferred-section" aria-labelledby="pharmacy-title">
 				<div className="section">
 					<div className="section-heading">
 						<div className="section-marker">
@@ -263,7 +264,7 @@ export default function HospitalPage() {
 			</section>
 
 			{/* SECTION 6: HOSPITAL ACCOMMODATION MANAGEMENT */}
-			<section id="hospital-accommodation" className="section" aria-labelledby="accommodation-title">
+			<section id="hospital-accommodation" className="section deferred-section" aria-labelledby="accommodation-title">
 				<div className="section-heading">
 					<div className="section-marker">
 						<h2 id="accommodation-title">
@@ -327,7 +328,7 @@ export default function HospitalPage() {
 			</section>
 
 			{/* SECTION 7: AI CLINICAL ASSISTANT — ORVIA AI */}
-			<section id="hospital-ai" className="approach" aria-labelledby="orvia-ai-title">
+			<section id="hospital-ai" className="approach deferred-section" aria-labelledby="orvia-ai-title">
 				<div className="section">
 					<div className="hosp-ai-split">
 						<div>
@@ -365,7 +366,7 @@ export default function HospitalPage() {
 			</section>
 
 			{/* SECTION 8: HOSPITAL SUBSCRIPTION PLANS */}
-			<section id="hospital-plans" className="section pricing-section" aria-labelledby="hospital-plans-title">
+			<section id="hospital-plans" className="section pricing-section deferred-section" aria-labelledby="hospital-plans-title">
 				<div className="section-heading">
 					<div className="section-marker">
 						<h2 id="hospital-plans-title">
@@ -425,7 +426,7 @@ export default function HospitalPage() {
 			</section>
 
 			{/* SECTION 9: SECURITY AND DATA MANAGEMENT */}
-			<section id="hospital-security" className="ai-band" aria-labelledby="hospital-security-title">
+			<section id="hospital-security" className="ai-band deferred-section" aria-labelledby="hospital-security-title">
 				<div className="section">
 					<div className="section-heading">
 						<div className="section-marker">
@@ -460,7 +461,7 @@ export default function HospitalPage() {
 			</section>
 
 			{/* SECTION 10: FINAL CTA & SCHEDULE A DEMO FORM */}
-			<section id="hospital-demo" className="demo-band" aria-labelledby="hospital-cta-title">
+			<section id="hospital-demo" className="demo-band deferred-section" aria-labelledby="hospital-cta-title">
 				<div className="section demo-grid">
 					<div className="demo-copy">
 						<div className="section-marker">
@@ -494,7 +495,7 @@ export default function HospitalPage() {
 						</ul>
 					</div>
 
-					<HospitalDemoForm selectedTierLabel={selectedPlanLabel} key={selectedPlanLabel} />
+					<HospitalDemoForm selectedTierLabel={selectedPlanLabel} />
 				</div>
 			</section>
 		</main>

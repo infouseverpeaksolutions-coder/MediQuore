@@ -16,7 +16,10 @@ type StoredSession = {
 };
 
 const STORAGE_KEY = 'mq_auth_session';
+const REFRESH_COOLDOWN_MS = 30_000;
 const listeners = new Set<() => void>();
+let inFlightRefresh: Promise<void> | null = null;
+let lastRefreshedAt = 0;
 
 function readStorage(): StoredSession | null {
 	if (typeof window === 'undefined') return null;
@@ -39,7 +42,7 @@ function notify() {
 	}
 }
 
-export const authSession = {
+const authSession = {
 	getToken(): string {
 		return readStorage()?.token ?? '';
 	},
@@ -55,13 +58,23 @@ export const authSession = {
 
 	setSession(token: string, record: SessionUserRecord): void {
 		if (typeof window === 'undefined') return;
-		window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ token, record }));
+		try {
+			window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ token, record }));
+		} catch {
+			// Ignore storage quota/privacy mode failures
+		}
+		lastRefreshedAt = Date.now();
 		notify();
 	},
 
 	clear(): void {
 		if (typeof window === 'undefined') return;
-		window.localStorage.removeItem(STORAGE_KEY);
+		try {
+			window.localStorage.removeItem(STORAGE_KEY);
+		} catch {
+			// Ignore storage errors
+		}
+		lastRefreshedAt = 0;
 		notify();
 	},
 
@@ -81,29 +94,43 @@ export const authSession = {
 		};
 	},
 
-	async refresh(): Promise<void> {
+	async refresh(options: { force?: boolean } = {}): Promise<void> {
 		if (typeof window === 'undefined') return;
 		const token = this.getToken();
 		if (!token) return;
 
-		try {
-			const res = await fetch('/api/auth/me', {
-				method: 'POST',
-				headers: { Authorization: `Bearer ${token}` },
-			});
-			if (res.status === 401) {
-				this.clear();
-				return;
-			}
-			if (res.ok) {
-				const data = (await res.json()) as { record?: SessionUserRecord };
-				if (data.record) {
-					this.setSession(token, data.record);
-				}
-			}
-		} catch {
-			// Ignore transient offline errors
+		if (!options.force && Date.now() - lastRefreshedAt < REFRESH_COOLDOWN_MS) {
+			return;
 		}
+		if (inFlightRefresh) {
+			return inFlightRefresh;
+		}
+
+		inFlightRefresh = (async () => {
+			try {
+				const res = await fetch('/api/auth/me', {
+					method: 'POST',
+					headers: { Authorization: `Bearer ${token}` },
+				});
+				if (res.status === 401) {
+					this.clear();
+					return;
+				}
+				if (res.ok) {
+					const data = (await res.json().catch(() => null)) as { record?: SessionUserRecord } | null;
+					lastRefreshedAt = Date.now();
+					if (data?.record) {
+						this.setSession(token, data.record);
+					}
+				}
+			} catch {
+				// Ignore transient offline errors
+			} finally {
+				inFlightRefresh = null;
+			}
+		})();
+
+		return inFlightRefresh;
 	},
 };
 

@@ -8,9 +8,9 @@ export function meta({ matches, location }: Route.MetaArgs) {
 	return seo(
 		{ matches, location },
 		{
-			title: 'Terms of Use — MediQuore',
+			title: 'Terms & Conditions — MediQuore',
 			description:
-				'Review MediQuore Terms of Use, three-surface ecosystem scope, Phase-1 manual credential handover, GST pricing, and non-emergency disclaimers.',
+				'Review MediQuore Terms & Conditions, practitioner NMC/MCI eligibility, Phase-1 manual credential handover, INR GST pricing, intellectual property, and Indian governing law.',
 			image: SITE.hero,
 		},
 	);
@@ -19,7 +19,7 @@ export function meta({ matches, location }: Route.MetaArgs) {
 export default function Terms() {
 	return (
 		<main id="main" className="page-main">
-			<LegalContent title="Terms of Use" sections={termsSections} />
+			<LegalContent title="Terms & Conditions" sections={termsSections} />
 		</main>
 	);
 }

@@ -22,10 +22,10 @@ export const action = withApi(async ({ request }) => {
 		return apiError(405, 'Method not allowed');
 	}
 
-	const { subscriptionId, returnUrl } = await readJsonBody<ManageRequest>(request);
+	const { subscriptionId, returnUrl } = await readJsonBody<ManageRequest>(request, 32 * 1024);
 
-	if (!subscriptionId || !returnUrl) {
-		return apiError(400, 'subscriptionId and returnUrl are required');
+	if (!subscriptionId || !returnUrl || subscriptionId.length > 100 || returnUrl.length > 500) {
+		return apiError(400, 'Valid subscriptionId and returnUrl are required');
 	}
 
 	try {

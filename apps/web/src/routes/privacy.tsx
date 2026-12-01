@@ -8,9 +8,9 @@ export function meta({ matches, location }: Route.MetaArgs) {
 	return seo(
 		{ matches, location },
 		{
-			title: 'Privacy Policy (India DPDP) — MediQuore',
+			title: 'Privacy Policy — MediQuore',
 			description:
-				'Read MediQuore’s Privacy Policy covering India DPDP Act 2023 alignment, dedicated per-doctor database isolation, data minimization, and payment gateway security.',
+				'Read MediQuore’s Privacy Policy covering mediquore.com, md.mediquore.com, Patient Companion App, India DPDP Act 2023, IT Act SPDI Rules, and Cashfree payment security.',
 			image: SITE.hero,
 		},
 	);
@@ -19,7 +19,7 @@ export function meta({ matches, location }: Route.MetaArgs) {
 export default function Privacy() {
 	return (
 		<main id="main" className="page-main">
-			<LegalContent title="Privacy Policy &amp; DPDP Transparency" sections={privacySections} />
+			<LegalContent title="Privacy Policy" sections={privacySections} />
 		</main>
 	);
 }

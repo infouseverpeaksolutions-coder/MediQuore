@@ -1,5 +1,7 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { useLocation } from 'react-router';
 import { AlertCircle, ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { isValidEmail, isValidIndianMobile } from '@/lib/validation';
 
 type DemoFormProps = {
 	compact?: boolean;
@@ -13,11 +15,11 @@ type DemoResult = {
 	doctorName: string;
 };
 
-const MOBILE_REGEX = /^(?:\+91[\s-]?)?[6-9]\d{9}$/;
-
 export function DemoRequestForm({ compact = false }: DemoFormProps) {
 	const baseId = useId();
+	const location = useLocation();
 	const formRef = useRef<HTMLFormElement>(null);
+	const successRef = useRef<HTMLDivElement>(null);
 	const [doctorName, setDoctorName] = useState('');
 	const [mobile, setMobile] = useState('');
 	const [email, setEmail] = useState('');
@@ -36,20 +38,25 @@ export function DemoRequestForm({ compact = false }: DemoFormProps) {
 	const [serverError, setServerError] = useState('');
 	const [submitted, setSubmitted] = useState<DemoResult | null>(null);
 
+	useEffect(() => {
+		if (submitted) {
+			successRef.current?.focus();
+		}
+	}, [submitted]);
+
 	const validateField = (key: FieldKey, value: string): string => {
 		const trimmed = value.trim();
 		if (key === 'doctorName') {
 			return trimmed.length >= 2 ? '' : 'Enter the doctor’s full name (at least 2 characters).';
 		}
 		if (key === 'mobile') {
-			const normalized = trimmed.replaceAll(/\s+/g, '');
-			return MOBILE_REGEX.test(normalized)
+			return isValidIndianMobile(trimmed)
 				? ''
 				: 'Enter a valid 10-digit Indian mobile / WhatsApp number (e.g. 9876543210 or +91 9876543210).';
 		}
 		if (key === 'email') {
 			if (!trimmed) return '';
-			return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)
+			return isValidEmail(trimmed)
 				? ''
 				: 'Enter an email address in the format doctor@clinic.com.';
 		}
@@ -106,11 +113,14 @@ export function DemoRequestForm({ compact = false }: DemoFormProps) {
 					city: city.trim(),
 					specialty,
 					timeWindow,
+					sourcePath: location.pathname,
 				}),
 			});
-			const payload = await response.json() as { error?: string; leadId?: string; callbackWindow?: string };
-			if (!response.ok || !payload.leadId) {
-				setServerError(payload.error || 'Could not submit your demo request. Please try again.');
+			const payload = (await response.json().catch(() => null)) as
+				| { error?: string; leadId?: string; callbackWindow?: string }
+				| null;
+			if (!response.ok || !payload?.leadId) {
+				setServerError(payload?.error || 'Could not submit your demo request. Please try again.');
 				return;
 			}
 			setSubmitted({
@@ -126,50 +136,49 @@ export function DemoRequestForm({ compact = false }: DemoFormProps) {
 		}
 	};
 
-	if (submitted) {
-		return (
-			<div className="demo-form-card" role="status">
-				<div className="success-notice">
-					<p style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 15 }}>
-						<CheckCircle2 size={20} /> Demo Request Confirmed
-					</p>
-					<p style={{ marginTop: 8 }}>
-						Thank you, <strong>{submitted.doctorName}</strong>. Our founder/onboarding team has received your demo request and alerted our WhatsApp lead queue.
-					</p>
-					<p style={{ marginTop: 8 }}>
-						<strong>Reference ID:</strong> {submitted.leadId}<br />
-						<strong>Expected Callback:</strong> {submitted.callbackWindow} ({timeWindow})
-					</p>
-				</div>
-				<button
-					type="button"
-					className="btn btn-outline"
-					onClick={() => {
-						setSubmitted(null);
-						setDoctorName('');
-						setMobile('');
-						setEmail('');
-						setClinicName('');
-						setCity('');
-						setTouched({ doctorName: false, mobile: false, email: false });
-					}}
-				>
-					Submit another demo request
-				</button>
-			</div>
-		);
-	}
-
 	return (
 		<div className="demo-form-card">
-			<h3 id={`${baseId}-heading`}>Request a Personalized Product Walkthrough</h3>
-			<p>
-				See VITA AI voice-to-prescription drafting, dedicated per-doctor database privacy, and WhatsApp patient alerts live.
-			</p>
 			<div className="visually-hidden" aria-live="polite">
 				{liveAnnouncement}
 			</div>
-			<form ref={formRef} onSubmit={handleSubmit} noValidate aria-labelledby={`${baseId}-heading`}>
+			{submitted ? (
+				<div ref={successRef} tabIndex={-1} role="status">
+					<div className="success-notice">
+						<p style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 15 }}>
+							<CheckCircle2 size={20} aria-hidden="true" /> Demo Request Confirmed
+						</p>
+						<p style={{ marginTop: 8 }}>
+							Thank you, <strong>{submitted.doctorName}</strong>. Our founder/onboarding team has received your demo request and alerted our WhatsApp lead queue.
+						</p>
+						<p style={{ marginTop: 8 }}>
+							<strong>Reference ID:</strong> {submitted.leadId}<br />
+							<strong>Expected Callback:</strong> {submitted.callbackWindow} ({timeWindow})
+						</p>
+					</div>
+					<button
+						type="button"
+						className="btn btn-outline"
+						onClick={() => {
+							setSubmitted(null);
+							setDoctorName('');
+							setMobile('');
+							setEmail('');
+							setClinicName('');
+							setCity('');
+							setLiveAnnouncement('');
+							setTouched({ doctorName: false, mobile: false, email: false });
+						}}
+					>
+						Submit another demo request
+					</button>
+				</div>
+			) : (
+				<>
+					<h3 id={`${baseId}-heading`}>Request a Personalized Product Walkthrough</h3>
+					<p>
+						See VITA AI voice-to-prescription drafting, dedicated per-doctor database privacy, and WhatsApp patient alerts live.
+					</p>
+					<form ref={formRef} onSubmit={handleSubmit} noValidate aria-labelledby={`${baseId}-heading`}>
 				<div className={compact ? '' : 'form-grid-2'}>
 					<div className="field">
 						<label htmlFor={`${baseId}-doctor`}>
@@ -183,6 +192,7 @@ export function DemoRequestForm({ compact = false }: DemoFormProps) {
 							name="doctorName"
 							type="text"
 							required
+							maxLength={160}
 							autoComplete="name"
 							placeholder="Dr. K. Rao"
 							value={doctorName}
@@ -216,6 +226,7 @@ export function DemoRequestForm({ compact = false }: DemoFormProps) {
 							type="tel"
 							inputMode="tel"
 							required
+							maxLength={32}
 							autoComplete="tel"
 							placeholder="+91 98765 43210"
 							value={mobile}
@@ -247,12 +258,18 @@ export function DemoRequestForm({ compact = false }: DemoFormProps) {
 							id={`${baseId}-email`}
 							name="email"
 							type="email"
+							maxLength={254}
 							autoComplete="email"
 							autoCapitalize="none"
 							spellCheck={false}
 							placeholder="doctor@clinic.com"
 							value={email}
-							onChange={(e) => setEmail(e.target.value)}
+							onChange={(e) => {
+								setEmail(e.target.value);
+								if (touched.email && !validateField('email', e.target.value)) {
+									setLiveAnnouncement('');
+								}
+							}}
 							onBlur={() => handleBlur('email', 'Email Address', email)}
 							aria-invalid={errors.email ? 'true' : 'false'}
 							aria-describedby={errors.email ? `${baseId}-email-hint ${baseId}-email-err` : `${baseId}-email-hint`}
@@ -271,6 +288,7 @@ export function DemoRequestForm({ compact = false }: DemoFormProps) {
 							id={`${baseId}-clinic`}
 							name="clinicName"
 							type="text"
+							maxLength={180}
 							autoComplete="organization"
 							placeholder="Indiranagar Primary Care"
 							value={clinicName}
@@ -286,6 +304,7 @@ export function DemoRequestForm({ compact = false }: DemoFormProps) {
 							id={`${baseId}-city`}
 							name="city"
 							type="text"
+							maxLength={100}
 							autoComplete="address-level2"
 							placeholder="Bengaluru"
 							value={city}
@@ -348,6 +367,8 @@ export function DemoRequestForm({ compact = false }: DemoFormProps) {
 					<ShieldCheck size={14} aria-hidden="true" /> Callback within 2–4 business hours. Do not enter patient medical histories here.
 				</p>
 			</form>
+			</>
+			)}
 		</div>
 	);
 }

@@ -1,3 +1,4 @@
+
 import type { Route } from './+types/refund-policy';
 import { seo } from '@/lib/seo';
 import { SITE } from '@/constants/site';
@@ -8,9 +9,9 @@ export function meta({ matches, location }: Route.MetaArgs) {
 	return seo(
 		{ matches, location },
 		{
-			title: 'Refund & Cancellation Policy — MediQuore',
+			title: 'Refunds & Cancellations Policy — MediQuore',
 			description:
-				'View MediQuore subscription cancellation rules, 7-day onboarding refund eligibility, Razorpay/Cashfree settlement timelines, and GST credit notes.',
+				'View MediQuore subscription cancellation rules, 7-day onboarding refund eligibility, Cashfree Payments settlement timelines, and GST credit notes.',
 			image: SITE.hero,
 		},
 	);
@@ -19,7 +20,7 @@ export function meta({ matches, location }: Route.MetaArgs) {
 export default function RefundPolicy() {
 	return (
 		<main id="main" className="page-main">
-			<LegalContent title="Refund &amp; Cancellation Policy" sections={refundSections} />
+			<LegalContent title="Refunds & Cancellations Policy" sections={refundSections} />
 		</main>
 	);
 }

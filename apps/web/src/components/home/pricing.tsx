@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight, Check } from 'lucide-react';
 import { subscriptionPlans } from '@/data/mediquore';
-
-const formatInr = (amount: number) => `₹${amount.toLocaleString('en-IN')}`;
+import { calculateGstBreakup, formatInr } from '@/lib/validation';
 
 export function Pricing() {
 	const [cycle, setCycle] = useState<'monthly' | 'annual'>('annual');
@@ -41,8 +40,9 @@ export function Pricing() {
 
 			<div className="pricing-grid">
 				{subscriptionPlans.map((plan) => {
-					const price = cycle === 'monthly' ? plan.monthlyInr : plan.annualInr;
-					const gst = Math.round(price * 0.18);
+					const { baseAmountInr: price, gstAmountInr: gst, totalAmountInr: total } = calculateGstBreakup(
+						cycle === 'monthly' ? plan.monthlyInr : plan.annualInr,
+					);
 					return (
 						<article
 							key={plan.id}
@@ -56,7 +56,7 @@ export function Pricing() {
 								<span>/ {cycle === 'monthly' ? 'month' : 'year'}</span>
 							</div>
 							<p className="gst-note">
-								+ 18% GST ({formatInr(gst)}) · Total {formatInr(price + gst)}
+								+ 18% GST ({formatInr(gst)}) · Total {formatInr(total)}
 							</p>
 							<ul>
 								{plan.features.map((feat) => (
@@ -79,7 +79,7 @@ export function Pricing() {
 			</div>
 
 			<p className="pricing-footer">
-				Razorpay and Cashfree supported. Upon payment confirmation, your personalized <strong>md.mediquore.com</strong> login URL, temporary credentials, and quick-start guide are delivered manually via WhatsApp and email within 2–4 business hours.
+				Secured by Cashfree Payments (UPI, Cards &amp; NetBanking). Upon payment confirmation, your personalized <strong>md.mediquore.com</strong> login URL, temporary credentials, and quick-start guide are delivered manually via WhatsApp and email within 2–4 business hours.
 			</p>
 		</section>
 	);

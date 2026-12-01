@@ -13,7 +13,7 @@ export function hashIp(ip: string | null | undefined): string | null {
 /**
  * Removes sensitive credential, payment instrument, and direct PII keys before persisting audit metadata.
  */
-export function scrubMetadata(value: Record<string, unknown> | undefined | null): Prisma.InputJsonValue | undefined {
+function scrubMetadata(value: Record<string, unknown> | undefined | null): Prisma.InputJsonValue | undefined {
 	if (!value) return undefined;
 
 	const clean: Record<string, Prisma.InputJsonValue | null> = {};

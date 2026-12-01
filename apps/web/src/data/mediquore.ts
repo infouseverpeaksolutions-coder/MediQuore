@@ -357,7 +357,7 @@ export const practiceSolutions: PracticeSolution[] = [
 			'Integrated teleconsultation room & 250 monthly alert credits',
 			'Verified md.mediquore.com handover within 2–4 business hours',
 		],
-		recommendedPlan: 'Starter Pack (₹9,999 / yr + GST) or Premium AI (₹14,999 / yr + GST)',
+		recommendedPlan: 'Starter Pack (₹1) or Premium AI (₹14,999 / yr + GST)',
 	},
 	{
 		id: 'polyclinics',
@@ -420,8 +420,8 @@ export const subscriptionPlans: SubscriptionPlan[] = [
 		id: 'solo-starter',
 		name: 'Starter Pack',
 		tagline: 'Complete digital clinic foundation for individual doctors with zero commission.',
-		monthlyInr: 999,
-		annualInr: 9999,
+		monthlyInr: 1,
+		annualInr: 1,
 		creditsLabel: '250 WhatsApp / SMS alert credits / month',
 		features: [
 			'1 verified doctor workspace on md.mediquore.com',

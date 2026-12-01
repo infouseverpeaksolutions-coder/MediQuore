@@ -21,7 +21,7 @@ export function HowItWorks() {
 					<CreditCard />
 					<h3>Request a Demo or Select Plan</h3>
 					<p>
-						Book a personalized walkthrough or complete upfront plan checkout (Starter Pack or Premium AI) via Razorpay or Cashfree.
+						Book a personalized walkthrough or complete upfront plan checkout (Starter Pack or Premium AI) via Cashfree Payments.
 					</p>
 				</article>
 				<article>

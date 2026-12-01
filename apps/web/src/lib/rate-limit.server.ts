@@ -15,7 +15,15 @@ import { RateLimiterMemory, RateLimiterRes } from 'rate-limiter-flexible';
 
 const MS_PER_SECOND = 1000;
 const WINDOW_SECONDS = 5 * 60;
-const MAX_REQUESTS_PER_WINDOW = 100;
+
+export type RateLimitTier = 'health' | 'publicRead' | 'mutation' | 'auth' | 'webhook';
+
+const TIER_LIMITS: Record<Exclude<RateLimitTier, 'health'>, number> = {
+	publicRead: 600,
+	mutation: 200,
+	auth: 40,
+	webhook: 2000,
+};
 
 export type RateLimitVerdict = {
 	isLimited: boolean;
@@ -55,20 +63,23 @@ export const addressBucket = (address: string | undefined): string => {
 };
 
 /**
- * The proxy in front of this server sets `X-Real-IP` to the client it resolved.
+ * The proxy in front of this server sets `X-Real-IP` to the client it resolved
+ * (and `server/app.ts` falls back to the peer socket IP when absent).
  * Never `X-Forwarded-For`: each hop appends to it, so its left-most entry is
- * whatever the visitor sent. `undefined` for a direct request (no proxy).
+ * whatever the visitor sent. `undefined` only if neither proxy nor socket set it.
  */
 export const clientAddress = (request: Request): string | undefined =>
 	request.headers.get('x-real-ip')?.trim() || undefined;
 
-/** Direct requests (no proxy) share the `unknown` bucket. */
+/** Direct requests without an address share the `unknown` bucket. */
 export const clientIdentifier = (request: Request): string => addressBucket(clientAddress(request));
 
-const sharedLimiter = new RateLimiterMemory({
-	points: MAX_REQUESTS_PER_WINDOW,
-	duration: WINDOW_SECONDS,
-});
+const limiters = {
+	publicRead: new RateLimiterMemory({ points: TIER_LIMITS.publicRead, duration: WINDOW_SECONDS }),
+	mutation: new RateLimiterMemory({ points: TIER_LIMITS.mutation, duration: WINDOW_SECONDS }),
+	auth: new RateLimiterMemory({ points: TIER_LIMITS.auth, duration: WINDOW_SECONDS }),
+	webhook: new RateLimiterMemory({ points: TIER_LIMITS.webhook, duration: WINDOW_SECONDS }),
+};
 
 /**
  * Spending the budget rejects with the same result object a success resolves
@@ -89,32 +100,28 @@ const consume = async (
 	}
 };
 
-export const consumeRateLimit = async (identifier: string): Promise<RateLimitVerdict> => {
-	const { result, isLimited } = await consume(sharedLimiter, identifier);
+export const consumeRateLimit = async (
+	identifier: string,
+	tier: RateLimitTier = 'mutation',
+): Promise<RateLimitVerdict> => {
+	if (tier === 'health') {
+		return {
+			isLimited: false,
+			limit: 0,
+			remaining: 0,
+			resetSeconds: 0,
+		};
+	}
+
+	const limit = TIER_LIMITS[tier];
+	const { result, isLimited } = await consume(limiters[tier], identifier);
 
 	return {
 		isLimited,
-		limit: MAX_REQUESTS_PER_WINDOW,
+		limit,
 		remaining: result.remainingPoints,
 		resetSeconds: Math.max(0, Math.ceil(result.msBeforeNext / MS_PER_SECOND)),
 	};
-};
-
-/**
- * A tighter budget for one endpoint that costs more than a plain read, charged
- * on top of the allowance every `/api/*` route already gets. Returns false once
- * the caller has spent it, so the handler can answer 429.
- */
-export const createRateLimiter = ({
-	maxRequests,
-	windowSeconds,
-}: {
-	maxRequests: number;
-	windowSeconds: number;
-}): ((identifier: string) => Promise<boolean>) => {
-	const limiter = new RateLimiterMemory({ points: maxRequests, duration: windowSeconds });
-
-	return async identifier => !(await consume(limiter, identifier)).isLimited;
 };
 
 /** IETF draft `RateLimit-*` headers. */

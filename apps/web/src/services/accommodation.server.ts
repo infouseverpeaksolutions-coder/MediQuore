@@ -35,25 +35,46 @@ export async function allocateBedTransaction(params: {
 			throw apiError(409, `Room ${bed.room.roomNumber} is currently under maintenance.`);
 		}
 
-		// If transferring an active admission, close prior bed allocation & free the old bed atomically.
+		// Verify admission belongs to this hospital and is active, then close prior bed allocation atomically.
 		if (params.admissionId) {
+			const admission = await tx.admission.findFirst({
+				where: { id: params.admissionId, hospitalId: params.hospitalId },
+				select: { id: true, status: true },
+			});
+			if (!admission) {
+				throw apiError(404, 'Admission record not found in authorized hospital.');
+			}
+			if (admission.status === 'DISCHARGED') {
+				throw apiError(409, 'Cannot allocate a bed to an already discharged admission.');
+			}
+
 			const previous = await tx.bedAllocation.findFirst({
 				where: { hospitalId: params.hospitalId, admissionId: params.admissionId, isActive: true },
 			});
 			if (previous) {
-				await tx.bedAllocation.update({
-					where: { id: previous.id },
-					data: { isActive: false, allocatedTo: new Date() },
-				});
-				await tx.bed.update({
-					where: { id: previous.bedId },
-					data: { status: 'AVAILABLE' },
-				});
-				await tx.room.update({
-					where: { id: previous.roomId },
-					data: { housekeepingStatus: 'DIRTY' },
-				});
+				await Promise.all([
+					tx.bedAllocation.update({
+						where: { id: previous.id },
+						data: { isActive: false, allocatedTo: new Date() },
+					}),
+					tx.bed.update({
+						where: { id: previous.bedId },
+						data: { status: 'AVAILABLE' },
+					}),
+					tx.room.update({
+						where: { id: previous.roomId },
+						data: { housekeepingStatus: 'DIRTY' },
+					}),
+				]);
 			}
+		}
+
+		// Close any lingering reservation allocation on the target bed before assigning a new active allocation.
+		if (bed.status === 'RESERVED') {
+			await tx.bedAllocation.updateMany({
+				where: { hospitalId: params.hospitalId, bedId: bed.id, isActive: true },
+				data: { isActive: false, allocatedTo: new Date() },
+			});
 		}
 
 		const nextBedStatus = params.allocationType === 'RESERVATION' ? 'RESERVED' : 'OCCUPIED';
@@ -99,13 +120,18 @@ export async function allocateBedTransaction(params: {
 
 export async function updateHousekeepingStatus(params: {
 	hospitalId: string;
+	branchId?: string | null;
 	actorUserId: string;
 	roomId: string;
 	status: HousekeepingStatus;
 	ipAddress?: string | null;
 }) {
 	const updated = await db.room.updateMany({
-		where: { id: params.roomId, hospitalId: params.hospitalId },
+		where: {
+			id: params.roomId,
+			hospitalId: params.hospitalId,
+			...(params.branchId ? { branchId: params.branchId } : {}),
+		},
 		data: { housekeepingStatus: params.status },
 	});
 	if (updated.count === 0) {

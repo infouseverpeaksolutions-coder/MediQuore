@@ -3,6 +3,10 @@ import { seo } from '@/lib/seo';
 import { SITE } from '@/constants/site';
 import { CheckoutReturn } from '@/components/checkout/checkout-return';
 
+export function headers() {
+	return { 'Cache-Control': 'private, no-store' };
+}
+
 export function meta({ matches, location }: Route.MetaArgs) {
 	return seo(
 		{ matches, location },

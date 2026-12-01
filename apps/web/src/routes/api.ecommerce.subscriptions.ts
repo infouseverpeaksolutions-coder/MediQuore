@@ -13,10 +13,13 @@
 import { apiError, json, withApi } from '@/lib/api.server';
 import { getUserSubscriptions } from '@/lib/ecommerce-subscriptions.server';
 
-export const action = withApi(async ({ request }) => {
-	if (request.method !== 'POST') {
-		return apiError(405, 'Method not allowed');
-	}
+export const action = withApi(
+	async ({ request }) => {
+		if (request.method !== 'POST') {
+			return apiError(405, 'Method not allowed');
+		}
 
-	return json({ subscriptions: await getUserSubscriptions({ request }) });
-});
+		return json({ subscriptions: await getUserSubscriptions({ request }) });
+	},
+	{ rateLimitTier: 'publicRead' },
+);

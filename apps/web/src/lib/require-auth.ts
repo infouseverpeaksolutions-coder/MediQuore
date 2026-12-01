@@ -14,5 +14,3 @@ export function requireAuth(redirectTo = '/login') {
 
 	return record;
 }
-
-export default requireAuth;

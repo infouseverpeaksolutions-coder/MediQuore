@@ -32,9 +32,11 @@ export function useAuth() {
 					headers: { 'Content-Type': 'application/json' },
 					body: JSON.stringify({ email, password }),
 				});
-				const data = (await res.json()) as { error?: string; token?: string; record?: SessionUserRecord };
-				if (!res.ok || !data.token || !data.record) {
-					throw new Error(data.error || 'Unable to sign in.');
+				const data = (await res.json().catch(() => null)) as
+					| { error?: string; token?: string; record?: SessionUserRecord }
+					| null;
+				if (!res.ok || !data?.token || !data?.record) {
+					throw new Error(data?.error || 'Unable to sign in.');
 				}
 				authSession.setSession(data.token, data.record);
 				return data;
@@ -45,9 +47,11 @@ export function useAuth() {
 					headers: { 'Content-Type': 'application/json' },
 					body: JSON.stringify({ email, password, name: extraFields.name ?? email.split('@')[0] }),
 				});
-				const data = (await res.json()) as { error?: string; token?: string; record?: SessionUserRecord };
-				if (!res.ok || !data.token || !data.record) {
-					throw new Error(data.error || 'Unable to create account.');
+				const data = (await res.json().catch(() => null)) as
+					| { error?: string; token?: string; record?: SessionUserRecord }
+					| null;
+				if (!res.ok || !data?.token || !data?.record) {
+					throw new Error(data?.error || 'Unable to create account.');
 				}
 				authSession.setSession(data.token, data.record);
 				return data;
@@ -66,5 +70,3 @@ export function useAuth() {
 		[user, isLoading],
 	);
 }
-
-export default useAuth;

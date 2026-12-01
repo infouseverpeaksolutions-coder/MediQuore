@@ -3,11 +3,56 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { AlertCircle, ArrowRight, Check, Lock } from 'lucide-react';
 import authSession from '@/lib/auth-session';
 import { subscriptionPlans, type SubscriptionPlan } from '@/data/mediquore';
-
-const MOBILE_REGEX = /^(?:\+91[\s-]?)?[6-9]\d{9}$/;
-const formatInr = (amount: number) => `₹${amount.toLocaleString('en-IN')}`;
+import { calculateGstBreakup, formatInr, isValidEmail, isValidIndianMobile } from '@/lib/validation';
 
 type CheckoutField = 'doctorName' | 'clinicName' | 'mobile' | 'email';
+
+type CashfreeSdkInstance = {
+	checkout: (options: {
+		paymentSessionId: string;
+		redirectTarget?: '_self' | '_blank' | '_top' | '_modal';
+	}) => Promise<{ error?: { message?: string } } | undefined>;
+};
+
+declare global {
+	interface Window {
+		Cashfree?: (options: { mode: 'sandbox' | 'production' }) => CashfreeSdkInstance;
+	}
+}
+
+let cashfreeSdkPromise: Promise<void> | null = null;
+
+function loadCashfreeSdk(): Promise<void> {
+	if (typeof window === 'undefined') {
+		return Promise.reject(new Error('Cashfree SDK requires a browser environment.'));
+	}
+	if (window.Cashfree) {
+		return Promise.resolve();
+	}
+	if (!cashfreeSdkPromise) {
+		cashfreeSdkPromise = new Promise<void>((resolve, reject) => {
+			const script = document.createElement('script');
+			script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+			script.async = true;
+			const timer = window.setTimeout(() => {
+				cashfreeSdkPromise = null;
+				script.remove();
+				reject(new Error('Cashfree Payments SDK timed out.'));
+			}, 15_000);
+			script.onload = () => {
+				window.clearTimeout(timer);
+				resolve();
+			};
+			script.onerror = () => {
+				window.clearTimeout(timer);
+				cashfreeSdkPromise = null;
+				reject(new Error('Failed to load Cashfree Payments SDK.'));
+			};
+			document.head.appendChild(script);
+		});
+	}
+	return cashfreeSdkPromise;
+}
 
 export function PlanOptions() {
 	const [params] = useSearchParams();
@@ -26,7 +71,7 @@ export function PlanOptions() {
 
 	const [cycle, setCycle] = useState<'monthly' | 'annual'>(initialCycle);
 	const [selectedPlanId, setSelectedPlanId] = useState<SubscriptionPlan['id']>(initialPlan);
-	const [gateway, setGateway] = useState<'Razorpay' | 'Cashfree'>('Razorpay');
+	const gateway = 'Cashfree' as const;
 
 	const [doctorName, setDoctorName] = useState('');
 	const [clinicName, setClinicName] = useState('');
@@ -43,9 +88,9 @@ export function PlanOptions() {
 	const [serverError, setServerError] = useState('');
 
 	const activePlan = subscriptionPlans.find((p) => p.id === selectedPlanId) ?? subscriptionPlans[1];
-	const basePrice = cycle === 'monthly' ? activePlan.monthlyInr : activePlan.annualInr;
-	const gstAmount = Math.round(basePrice * 0.18);
-	const totalAmount = basePrice + gstAmount;
+	const { baseAmountInr: basePrice, gstAmountInr: gstAmount, totalAmountInr: totalAmount } = calculateGstBreakup(
+		cycle === 'monthly' ? activePlan.monthlyInr : activePlan.annualInr,
+	);
 
 	const validate = (key: CheckoutField, value: string): string => {
 		const trimmed = value.trim();
@@ -56,12 +101,12 @@ export function PlanOptions() {
 			return trimmed.length >= 2 ? '' : 'Enter your clinic or practice name.';
 		}
 		if (key === 'mobile') {
-			return MOBILE_REGEX.test(trimmed.replaceAll(/\s+/g, ''))
+			return isValidIndianMobile(trimmed)
 				? ''
 				: 'Enter a valid 10-digit WhatsApp / mobile number for credential delivery.';
 		}
 		if (key === 'email') {
-			return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)
+			return isValidEmail(trimmed)
 				? ''
 				: 'Enter a valid email address in the format doctor@clinic.com.';
 		}
@@ -121,11 +166,41 @@ export function PlanOptions() {
 					email: email.trim(),
 				}),
 			});
-			const data = await res.json() as { error?: string; paymentRef?: string };
-			if (!res.ok || !data.paymentRef) {
-				setServerError(data.error || 'Could not initiate checkout. Please try again.');
+			const data = (await res.json().catch(() => null)) as
+				| {
+						error?: string;
+						paymentRef?: string;
+						paymentSessionId?: string | null;
+						cashfreeMode?: 'sandbox' | 'production' | null;
+				  }
+				| null;
+			if (!res.ok || !data?.paymentRef) {
+				setServerError(data?.error || 'Could not initiate checkout. Please try again.');
 				return;
 			}
+
+			if (data.paymentSessionId && data.cashfreeMode) {
+				try {
+					await loadCashfreeSdk();
+				} catch {
+					setServerError('Unable to load Cashfree Payments checkout script. Please disable strict blockers or try again.');
+					return;
+				}
+				const cashfree = window.Cashfree?.({ mode: data.cashfreeMode });
+				if (!cashfree) {
+					setServerError('Could not initialize Cashfree checkout. Please try again.');
+					return;
+				}
+				const result = await cashfree.checkout({
+					paymentSessionId: data.paymentSessionId,
+					redirectTarget: '_self',
+				});
+				if (result?.error) {
+					setServerError(result.error.message || 'Cashfree checkout was cancelled.');
+				}
+				return;
+			}
+
 			const qs = new URLSearchParams({
 				ref: data.paymentRef,
 				plan: activePlan.name,
@@ -155,8 +230,9 @@ export function PlanOptions() {
 
 			<div className="pricing-grid">
 				{subscriptionPlans.map((plan) => {
-					const price = cycle === 'monthly' ? plan.monthlyInr : plan.annualInr;
-					const gst = Math.round(price * 0.18);
+					const { baseAmountInr: price, gstAmountInr: gst, totalAmountInr: total } = calculateGstBreakup(
+						cycle === 'monthly' ? plan.monthlyInr : plan.annualInr,
+					);
 					const isSelected = plan.id === selectedPlanId;
 					return (
 						<article
@@ -172,7 +248,7 @@ export function PlanOptions() {
 								<span>/ {cycle === 'monthly' ? 'month' : 'year'}</span>
 							</div>
 							<p className="gst-note">
-								+ 18% GST ({formatInr(gst)}) · Total {formatInr(price + gst)}
+								+ 18% GST ({formatInr(gst)}) · Total {formatInr(total)}
 							</p>
 							<ul>
 								{plan.features.map((feat) => (
@@ -187,7 +263,10 @@ export function PlanOptions() {
 								className={`btn ${isSelected ? 'btn-primary' : 'btn-outline'}`}
 								onClick={() => {
 									setSelectedPlanId(plan.id);
-									document.getElementById('checkout-capture')?.scrollIntoView({ behavior: 'smooth' });
+									const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+									document
+										.getElementById('checkout-capture')
+										?.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth' });
 								}}
 							>
 								{isSelected ? 'Selected for Checkout' : `Select ${plan.name}`} <ArrowRight size={16} />
@@ -221,10 +300,14 @@ export function PlanOptions() {
 								name="doctorName"
 								type="text"
 								required
+								maxLength={160}
 								autoComplete="name"
 								placeholder="Dr. K. Rao"
 								value={doctorName}
-								onChange={(e) => setDoctorName(e.target.value)}
+								onChange={(e) => {
+									setDoctorName(e.target.value);
+									if (touched.doctorName && !validate('doctorName', e.target.value)) setLiveAnnouncement('');
+								}}
 								onBlur={() => {
 									setTouched((p) => ({ ...p, doctorName: true }));
 									const msg = validate('doctorName', doctorName);
@@ -249,10 +332,14 @@ export function PlanOptions() {
 								name="clinicName"
 								type="text"
 								required
+								maxLength={180}
 								autoComplete="organization"
 								placeholder="Indiranagar Primary Care"
 								value={clinicName}
-								onChange={(e) => setClinicName(e.target.value)}
+								onChange={(e) => {
+									setClinicName(e.target.value);
+									if (touched.clinicName && !validate('clinicName', e.target.value)) setLiveAnnouncement('');
+								}}
 								onBlur={() => {
 									setTouched((p) => ({ ...p, clinicName: true }));
 									const msg = validate('clinicName', clinicName);
@@ -283,10 +370,14 @@ export function PlanOptions() {
 								type="tel"
 								inputMode="tel"
 								required
+								maxLength={32}
 								autoComplete="tel"
 								placeholder="+91 98765 43210"
 								value={mobile}
-								onChange={(e) => setMobile(e.target.value)}
+								onChange={(e) => {
+									setMobile(e.target.value);
+									if (touched.mobile && !validate('mobile', e.target.value)) setLiveAnnouncement('');
+								}}
 								onBlur={() => {
 									setTouched((p) => ({ ...p, mobile: true }));
 									const msg = validate('mobile', mobile);
@@ -314,12 +405,16 @@ export function PlanOptions() {
 								name="email"
 								type="email"
 								required
+								maxLength={254}
 								autoComplete="email"
 								autoCapitalize="none"
 								spellCheck={false}
 								placeholder="doctor@clinic.com"
 								value={email}
-								onChange={(e) => setEmail(e.target.value)}
+								onChange={(e) => {
+									setEmail(e.target.value);
+									if (touched.email && !validate('email', e.target.value)) setLiveAnnouncement('');
+								}}
 								onBlur={() => {
 									setTouched((p) => ({ ...p, email: true }));
 									const msg = validate('email', email);
@@ -339,28 +434,18 @@ export function PlanOptions() {
 					<div className="field">
 						<fieldset style={{ border: 0, padding: 0, margin: 0 }}>
 							<legend style={{ fontSize: 12, fontWeight: 600, marginBottom: 6 }}>
-								Select Indian Payment Gateway
+								Indian Payment Gateway
 							</legend>
-							<div className="gateway-options">
-								<label className="gateway-option">
-									<input
-										type="radio"
-										name="gateway"
-										value="Razorpay"
-										checked={gateway === 'Razorpay'}
-										onChange={() => setGateway('Razorpay')}
-									/>
-									<span>Razorpay (UPI, Cards, NetBanking)</span>
-								</label>
+							<div className="gateway-options" style={{ gridTemplateColumns: '1fr' }}>
 								<label className="gateway-option">
 									<input
 										type="radio"
 										name="gateway"
 										value="Cashfree"
-										checked={gateway === 'Cashfree'}
-										onChange={() => setGateway('Cashfree')}
+										checked
+										readOnly
 									/>
-									<span>Cashfree Payments (UPI, Cards)</span>
+									<span>Cashfree Payments (UPI, Cards, NetBanking, Wallets)</span>
 								</label>
 							</div>
 						</fieldset>

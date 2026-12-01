@@ -3,7 +3,7 @@ import { personaHighlights } from '@/data/mediquore';
 
 export function Reviews() {
 	return (
-		<section className="reviews-band" aria-labelledby="personas-title">
+		<section className="reviews-band deferred-section" aria-labelledby="personas-title">
 			<div className="section">
 				<div className="section-heading">
 					<div className="section-marker">

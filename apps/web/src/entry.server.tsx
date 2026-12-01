@@ -80,6 +80,14 @@ export default function handleRequest(
 					const stream = createReadableStreamFromReadable(body);
 
 					responseHeaders.set('Content-Type', 'text/html');
+					if (
+						process.env.NODE_ENV === 'production' &&
+						request.method === 'GET' &&
+						responseStatusCode === 200 &&
+						!responseHeaders.has('Cache-Control')
+					) {
+						responseHeaders.set('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+					}
 
 					pipe(body);
 
@@ -91,6 +99,8 @@ export default function handleRequest(
 					);
 				},
 				onShellError(error: unknown) {
+					clearTimeout(timeoutId);
+					timeoutId = undefined;
 					reject(error);
 				},
 				onError(error: unknown, errorInfo: { componentStack?: string | null }) {

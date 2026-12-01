@@ -9,7 +9,7 @@ export function meta({ matches, location }: Route.MetaArgs) {
 		{
 			title: 'Subscription Plans & GST Pricing — MediQuore',
 			description:
-				'Compare Starter Pack and Premium AI monthly and annual pricing with transparent 18% GST disclosure and Razorpay/Cashfree checkout.',
+				'Compare Starter Pack and Premium AI monthly and annual pricing with transparent 18% GST disclosure and Cashfree Payments checkout.',
 			image: SITE.hero,
 			jsonLd: {
 				'@context': 'https://schema.org',

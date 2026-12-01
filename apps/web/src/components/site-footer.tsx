@@ -15,6 +15,7 @@ export function SiteFooter() {
 								alt="MediQuore — Where Tech Meets Care."
 								width={220}
 								height={94}
+								loading="lazy"
 								style={{ objectFit: 'contain' }}
 							/>
 						</Link>
@@ -50,13 +51,13 @@ export function SiteFooter() {
 						<Link to="/about">About MediQuore</Link>
 						<Link to="/demo">Request a Demo</Link>
 						<Link to="/login">md.mediquore.com Login</Link>
-						<Link to="/contact">Contact Support</Link>
+						<Link to="/contact">Contact Us</Link>
 					</div>
 					<div>
 						<span className="footer-col-title">Trust &amp; Compliance</span>
-						<Link to="/privacy">Privacy Policy (DPDP)</Link>
-						<Link to="/terms">Terms of Use</Link>
-						<Link to="/refund-policy">Refund &amp; Cancellation</Link>
+						<Link to="/privacy">Privacy Policy</Link>
+						<Link to="/terms">Terms &amp; Conditions</Link>
+						<Link to="/refund-policy">Refunds &amp; Cancellations</Link>
 						<Link to="/accessibility">Accessibility Statement</Link>
 						<p className="footer-small">
 							Clinical software platform only. Not for medical emergencies (call 112 or 108 in India).

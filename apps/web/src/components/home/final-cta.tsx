@@ -4,7 +4,7 @@ import { SITE } from '@/constants/site';
 
 export function FinalCta() {
 	return (
-		<section className="final-cta" aria-labelledby="final-cta-title">
+		<section className="final-cta deferred-section" aria-labelledby="final-cta-title">
 			<img
 				src={SITE.lifestyle}
 				alt="Clinician with a digital tablet walking alongside a visitor outside a modern clinic"

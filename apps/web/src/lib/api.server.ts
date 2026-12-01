@@ -6,9 +6,15 @@
  * in this app, so the wrapper is what applies these concerns to a route.
  */
 import logger from '@/lib/logger.server';
-import { clientIdentifier, consumeRateLimit, rateLimitHeaders } from '@/lib/rate-limit.server';
+import {
+	clientIdentifier,
+	consumeRateLimit,
+	rateLimitHeaders,
+	type RateLimitTier,
+} from '@/lib/rate-limit.server';
 
-export const BODY_LIMIT_BYTES = 20 * 1024 * 1024;
+const DEFAULT_BODY_LIMIT_BYTES = 1 * 1024 * 1024;
+const MAX_BODY_LIMIT_BYTES = 20 * 1024 * 1024;
 
 /**
  * Applied to API responses only. Page responses must stay untouched, because
@@ -84,8 +90,12 @@ const serverError = (error: unknown): Response => {
 /** Methods whose responses the edge cache may store and replay to other visitors. */
 const SHARED_CACHE_METHODS = new Set(['GET', 'HEAD']);
 
-const runHandler = async (handler: ApiHandler, args: ApiArgs): Promise<Response> => {
-	const verdict = await consumeRateLimit(clientIdentifier(args.request));
+const runHandler = async (
+	handler: ApiHandler,
+	args: ApiArgs,
+	rateLimitTier: RateLimitTier,
+): Promise<Response> => {
+	const verdict = await consumeRateLimit(clientIdentifier(args.request), rateLimitTier);
 
 	// The one answer that depends on the caller even on GET. The edge never
 	// stores an error status, so the refusal stays with the caller it is for.
@@ -94,7 +104,8 @@ const runHandler = async (handler: ApiHandler, args: ApiArgs): Promise<Response>
 	}
 
 	// A stored response would hand one caller's counters to every visitor.
-	const extraHeaders = SHARED_CACHE_METHODS.has(args.request.method) ? {} : rateLimitHeaders(verdict);
+	const extraHeaders =
+		rateLimitTier === 'health' || SHARED_CACHE_METHODS.has(args.request.method) ? {} : rateLimitHeaders(verdict);
 
 	try {
 		const result = await handler(args);
@@ -113,36 +124,51 @@ const runHandler = async (handler: ApiHandler, args: ApiArgs): Promise<Response>
 	}
 };
 
+export type WithApiOptions = {
+	rateLimitTier?: RateLimitTier;
+};
+
 /**
  * Wraps a resource route `loader` / `action`. Rate limits the caller, adds
  * security headers, logs the request, and turns any thrown error into the shared
  * 500 shape — so handlers can `throw new Error(...)` instead of building error
  * responses. `RateLimit-*` headers go on `action` responses and on the 429 only.
  */
-export const withApi = (handler: ApiHandler): ((args: ApiArgs) => Promise<Response>) => {
+export const withApi = (
+	handler: ApiHandler,
+	options: WithApiOptions = {},
+): ((args: ApiArgs) => Promise<Response>) => {
+	const rateLimitTier = options.rateLimitTier ?? 'mutation';
+
 	return async (args: ApiArgs) => {
 		const startedAt = Date.now();
-		const response = await runHandler(handler, args);
+		const response = await runHandler(handler, args, rateLimitTier);
 		const { pathname } = new URL(args.request.url);
 
-		logger.info(`${args.request.method} ${pathname} ${response.status} ${Date.now() - startedAt}ms`);
+		if (rateLimitTier !== 'health' || response.status >= 400) {
+			logger.info(`${args.request.method} ${pathname} ${response.status} ${Date.now() - startedAt}ms`);
+		}
 
 		return response;
 	};
 };
 
 /**
- * Reads the body while enforcing `BODY_LIMIT_BYTES`.
+ * Reads the body while enforcing `maxBytes`.
  *
  * `content-length` alone is not a limit: it is absent on chunked/streamed
  * requests, so a client can omit it and send unbounded data. Counting bytes as
  * they arrive and aborting mid-stream is what actually caps memory, so both
  * readers below go through here.
  */
-const readBodyWithinLimit = async (request: Request): Promise<Buffer> => {
+const readBodyWithinLimit = async (
+	request: Request,
+	maxBytes: number = DEFAULT_BODY_LIMIT_BYTES,
+): Promise<Buffer> => {
+	const limitBytes = Math.min(Math.max(maxBytes, 1024), MAX_BODY_LIMIT_BYTES);
 	const declaredLength = Number(request.headers.get('content-length'));
 
-	if (Number.isFinite(declaredLength) && declaredLength > BODY_LIMIT_BYTES) {
+	if (Number.isFinite(declaredLength) && declaredLength > limitBytes) {
 		throw apiError(413, 'Request body too large');
 	}
 
@@ -155,7 +181,7 @@ const readBodyWithinLimit = async (request: Request): Promise<Buffer> => {
 	let receivedBytes = 0;
 
 	try {
-		for (;;) {
+		for (; ;) {
 			const { done, value } = await reader.read();
 
 			if (done) {
@@ -168,7 +194,7 @@ const readBodyWithinLimit = async (request: Request): Promise<Buffer> => {
 
 			receivedBytes += value.byteLength;
 
-			if (receivedBytes > BODY_LIMIT_BYTES) {
+			if (receivedBytes > limitBytes) {
 				await reader.cancel();
 
 				throw apiError(413, 'Request body too large');
@@ -183,26 +209,17 @@ const readBodyWithinLimit = async (request: Request): Promise<Buffer> => {
 	return Buffer.concat(chunks);
 };
 
-/** `request.json()` with a 20MB cap — nothing else limits how much a client can send. */
-export const readJsonBody = async <T>(request: Request): Promise<T> => {
-	const body = (await readBodyWithinLimit(request)).toString('utf8');
+/** `request.text()` with a strict streaming byte cap (defaults to 1MB). */
+export const readTextBody = async (request: Request, maxBytes?: number): Promise<string> =>
+	(await readBodyWithinLimit(request, maxBytes)).toString('utf8');
+
+/** `request.json()` with a strict streaming byte cap (defaults to 1MB). */
+export const readJsonBody = async <T>(request: Request, maxBytes?: number): Promise<T> => {
+	const body = await readTextBody(request, maxBytes);
 
 	try {
 		return JSON.parse(body) as T;
 	} catch {
 		throw apiError(400, 'Invalid JSON body');
 	}
-};
-
-/** `request.formData()` with the same 20MB limit. */
-export const readFormData = async (request: Request): Promise<FormData> => {
-	const body = await readBodyWithinLimit(request);
-	const contentType = request.headers.get('content-type');
-
-	// Re-parse from the size-checked buffer; the content type carries the
-	// multipart boundary, so formData() cannot decode without it. Response takes a
-	// web BodyInit, which a Node Buffer is not, hence the Uint8Array view.
-	return new Response(new Uint8Array(body), {
-		...(contentType && { headers: { 'content-type': contentType } }),
-	}).formData();
 };

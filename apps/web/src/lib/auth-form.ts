@@ -1,4 +1,5 @@
 import authSession, { type SessionUserRecord } from '@/lib/auth-session';
+import { isValidEmail } from '@/lib/validation';
 
 export function safeNext(value: string | null): string {
 	return value && value.startsWith('/') && !value.startsWith('//') && !value.includes('\\') ? value : '/subscriptions';
@@ -10,11 +11,11 @@ export async function submitAuth(request: Request, mode: 'login' | 'signup' | 'r
 	const password = String(form.get('password') || '');
 	const name = String(form.get('name') || '').trim();
 
-	if (!/^\S+@\S+\.\S+$/.test(email)) {
+	if (!isValidEmail(email)) {
 		return { error: 'Please enter a valid email address.', success: false };
 	}
-	if (mode !== 'reset' && password.length < 8) {
-		return { error: 'Your password must have at least 8 characters.', success: false };
+	if (mode !== 'reset' && (password.length < 8 || password.length > 128)) {
+		return { error: 'Your password must be between 8 and 128 characters.', success: false };
 	}
 	if (mode === 'signup' && (!name || form.get('consent') !== 'on')) {
 		return { error: 'Please enter your name and confirm that you are 18 or over and accept the terms.', success: false };

@@ -1,9 +1,22 @@
-import { apiError, json, readJsonBody, withApi } from '@/lib/api.server';
+import { apiError, json, readTextBody, withApi } from '@/lib/api.server';
 import { clientAddress } from '@/lib/rate-limit.server';
 import { processVerifiedPaymentWebhook, verifyWebhookSignature } from '@/services/portal.server';
 
-type WebhookBody = {
-	gateway?: 'RAZORPAY' | 'CASHFREE';
+type CashfreeNativeWebhookBody = {
+	type?: string;
+	event_time?: string;
+	data?: {
+		order?: {
+			order_id?: string;
+			cf_order_id?: string | number;
+			order_amount?: number;
+		};
+		payment?: {
+			cf_payment_id?: string | number;
+			payment_status?: string;
+			payment_amount?: number;
+		};
+	};
 	eventId?: string;
 	eventType?: string;
 	paymentRef?: string;
@@ -11,44 +24,60 @@ type WebhookBody = {
 	gatewayOrderId?: string;
 };
 
-export const action = withApi(async ({ request }) => {
-	if (request.method !== 'POST') {
-		return apiError(405, 'Method not allowed');
-	}
+export const action = withApi(
+	async ({ request }) => {
+		if (request.method !== 'POST') {
+			return apiError(405, 'Method not allowed');
+		}
 
-	const rawText = await request.text();
-	let body: WebhookBody;
-	try {
-		body = JSON.parse(rawText) as WebhookBody;
-	} catch {
-		return apiError(400, 'Invalid JSON webhook payload.');
-	}
+		const rawText = await readTextBody(request, 512 * 1024);
+		let body: CashfreeNativeWebhookBody;
+		try {
+			body = JSON.parse(rawText) as CashfreeNativeWebhookBody;
+		} catch {
+			return apiError(400, 'Invalid JSON webhook payload.');
+		}
 
-	const gateway = body.gateway === 'CASHFREE' ? 'CASHFREE' : 'RAZORPAY';
-	const signature =
-		request.headers.get('x-razorpay-signature')
-		?? request.headers.get('x-webhook-signature')
-		?? '';
+		const signature = request.headers.get('x-webhook-signature') ?? '';
+		const timestamp = request.headers.get('x-webhook-timestamp');
 
-	const eventId = body.eventId?.trim();
-	const eventType = body.eventType?.trim();
-	const paymentRef = body.paymentRef?.trim();
-	if (!eventId || !eventType || !paymentRef) {
-		return apiError(400, 'eventId, eventType, and paymentRef are required.');
-	}
+		const eventType = (body.eventType ?? body.type ?? '').trim();
+		const paymentRef = (body.paymentRef ?? body.data?.order?.order_id ?? '').trim();
+		const gatewayPaymentId =
+			body.gatewayPaymentId ??
+			(body.data?.payment?.cf_payment_id !== undefined ? String(body.data.payment.cf_payment_id) : undefined);
+		const gatewayOrderId =
+			body.gatewayOrderId ??
+			(body.data?.order?.cf_order_id !== undefined ? String(body.data.order.cf_order_id) : undefined);
+		const rawAmount = body.data?.order?.order_amount ?? body.data?.payment?.payment_amount;
+		const orderAmount = rawAmount !== undefined ? Number(rawAmount) : undefined;
+		const paymentStatus = body.data?.payment?.payment_status?.trim().toUpperCase();
+		const eventId =
+			body.eventId?.trim() ||
+			(paymentRef && eventType
+				? `${paymentRef}:${eventType}:${body.event_time ?? gatewayPaymentId ?? timestamp ?? ''}`
+				: '');
 
-	const signatureVerified = verifyWebhookSignature({ rawBody: rawText, signature, gateway });
+		if (!eventId || !eventType || !paymentRef) {
+			return apiError(400, 'eventId, eventType, and paymentRef are required.');
+		}
 
-	const result = await processVerifiedPaymentWebhook({
-		gateway,
-		eventId,
-		eventType,
-		paymentRef,
-		gatewayPaymentId: body.gatewayPaymentId,
-		gatewayOrderId: body.gatewayOrderId,
-		signatureVerified,
-	});
+		const signatureVerified = verifyWebhookSignature({ rawBody: rawText, signature, timestamp });
 
-	await Promise.resolve(clientAddress(request));
-	return json({ ok: true, ...result });
-});
+		const result = await processVerifiedPaymentWebhook({
+			gateway: 'CASHFREE',
+			eventId,
+			eventType,
+			paymentRef,
+			gatewayPaymentId,
+			gatewayOrderId,
+			orderAmount,
+			paymentStatus,
+			signatureVerified,
+			ipAddress: clientAddress(request),
+		});
+
+		return json({ ok: true, ...result });
+	},
+	{ rateLimitTier: 'webhook' },
+);

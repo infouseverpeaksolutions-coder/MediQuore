@@ -45,6 +45,11 @@ type ServerApp = typeof import('./server/app');
 const app = express();
 const httpServer = createServer(app);
 
+// Keep connections open slightly longer than reverse-proxy idle timeouts (60s) to prevent 502 ECONNRESET under burst load.
+httpServer.keepAliveTimeout = 65_000;
+httpServer.headersTimeout = 66_000;
+httpServer.requestTimeout = 45_000;
+
 app.disable('x-powered-by');
 app.use(compression());
 app.use((request, response, next) => {
@@ -234,7 +239,16 @@ const serveProduction = async () => {
 	);
 
 	app.use('/assets', express.static(path.join(clientDirectory, 'assets'), { immutable: true, maxAge: '1y' }));
-	app.use(express.static(clientDirectory, { maxAge: '1h' }));
+	app.use(
+		express.static(clientDirectory, {
+			maxAge: '7d',
+			setHeaders: (res, filePath) => {
+				if (filePath.endsWith('.html')) {
+					res.setHeader('Cache-Control', 'public, max-age=300, must-revalidate');
+				}
+			},
+		}),
+	);
 	app.use(morgan('tiny'));
 	app.use(serverApp.app);
 
@@ -261,6 +275,7 @@ const shutdown = async () => {
 	activeServerApp?.realtime.close({ reason: 'server stopping' });
 	httpServer.close();
 	httpServer.closeAllConnections();
+	await activeServerApp?.shutdown?.();
 	await closeDependencies();
 };
 

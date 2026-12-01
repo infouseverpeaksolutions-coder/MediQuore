@@ -10,6 +10,9 @@ export function MembershipPanel() {
 	const [busy, setBusy] = useState(false);
 	const navigate = useNavigate();
 	const active = membership.active;
+	const pendingHandover = !active
+		? membership.subscriptions.find((sub) => sub.status === 'incomplete') ?? null
+		: null;
 
 	async function manage() {
 		setBusy(true);
@@ -70,6 +73,20 @@ export function MembershipPanel() {
 							</button>
 							<p>Manage billing, payment details, and cancellation securely in your billing portal.</p>
 							<Link to="/plans" className="text-link">View pricing &amp; options <ArrowRight size={16} /></Link>
+						</>
+					) : pendingHandover ? (
+						<>
+							<h2>{pendingHandover.product_title}</h2>
+							<span className="status-badge">Pending Credential Handover (2–4 Business Hours)</span>
+							<dl className="account-details">
+								<dt>Billing period</dt>
+								<dd>{pendingHandover.billing_interval}</dd>
+							</dl>
+							<p>
+								Your checkout is logged and under practitioner verification. Operations will deliver your dedicated{' '}
+								<strong>md.mediquore.com</strong> credentials via WhatsApp and email within 2–4 business hours of payment settlement.
+							</p>
+							<Link to="/contact" className="btn btn-outline">Contact Onboarding Support <ArrowRight size={16} /></Link>
 						</>
 					) : (
 						<>

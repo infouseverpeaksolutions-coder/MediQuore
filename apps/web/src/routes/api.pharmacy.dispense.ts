@@ -19,8 +19,8 @@ export const action = withApi(async ({ request }) => {
 	const body = await readJsonBody<DispenseBody>(request);
 	const ctx = await requireHospitalAccess(request, body.hospitalId, 'pharmacy.dispense');
 
-	if (!Array.isArray(body.items) || body.items.length === 0) {
-		return apiError(400, 'Dispense items array is required.');
+	if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > 100) {
+		return apiError(400, 'Dispense items array (1–100 items) is required.');
 	}
 
 	const result = await dispenseMedicineFefo({

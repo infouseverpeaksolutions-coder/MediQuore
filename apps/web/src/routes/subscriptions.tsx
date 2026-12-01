@@ -4,6 +4,10 @@ import { SITE } from '@/constants/site';
 import { requireAuth } from '@/lib/require-auth';
 import { MembershipPanel } from '@/components/account/membership-panel';
 
+export function headers() {
+	return { 'Cache-Control': 'private, no-store' };
+}
+
 export function meta({ matches, location }: Route.MetaArgs) {
 	return seo(
 		{ matches, location },

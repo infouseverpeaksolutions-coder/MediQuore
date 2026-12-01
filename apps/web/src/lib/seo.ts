@@ -44,13 +44,13 @@ export type SeoInput = {
 const ROOT_ROUTE_ID = 'root';
 
 /** The site's public origin, as published by the root loader. */
-export const siteOriginFrom = (matches: readonly RouteMatchLike[]): string => {
+const siteOriginFrom = (matches: readonly RouteMatchLike[]): string => {
 	const root = matches.find(match => match?.id === ROOT_ROUTE_ID);
 
 	return (root?.loaderData as { origin?: string } | undefined)?.origin ?? '';
 };
 
-export const absoluteUrl = (origin: string, target: string): string => {
+const absoluteUrl = (origin: string, target: string): string => {
 	if (/^https?:\/\//.test(target)) {
 		return target;
 	}

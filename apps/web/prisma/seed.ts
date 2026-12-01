@@ -67,8 +67,8 @@ async function seed() {
 			scope: 'CLINIC_PORTAL',
 			badge: null,
 			tagline: 'Complete digital clinic foundation for individual doctors with zero commission.',
-			monthlyInr: 999,
-			annualInr: 9999,
+			monthlyInr: 1,
+			annualInr: 1,
 			creditsLabel: '250 WhatsApp / SMS alert credits / month',
 			featuresJson: [
 				'1 verified doctor workspace on md.mediquore.com',
@@ -171,14 +171,19 @@ async function seed() {
 			},
 		});
 
-		const supplier = await prisma.supplier.create({
-			data: {
-				hospitalId: hospital.id,
-				name: 'Malwa Pharma Distributors',
-				contactName: 'R. Verma',
-				phone: '74008 81232',
-			},
+		let supplier = await prisma.supplier.findFirst({
+			where: { hospitalId: hospital.id, name: 'Malwa Pharma Distributors' },
 		});
+		if (!supplier) {
+			supplier = await prisma.supplier.create({
+				data: {
+					hospitalId: hospital.id,
+					name: 'Malwa Pharma Distributors',
+					contactName: 'R. Verma',
+					phone: '74008 81232',
+				},
+			});
+		}
 
 		const med = await prisma.medicine.upsert({
 			where: { hospitalId_sku: { hospitalId: hospital.id, sku: 'AMOX-625' } },

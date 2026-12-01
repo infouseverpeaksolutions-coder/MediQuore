@@ -1,10 +1,9 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { AlertCircle, ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
-
-const MOBILE_REGEX = /^(?:\+91[\s-]?)?[6-9]\d{9}$/;
+import { isValidEmail, isValidIndianMobile, normalizeIndianMobile } from '@/lib/validation';
 
 const hospitalDemoSchema = z.object({
 	doctorName: z.string().trim().min(2, 'Enter the medical director or administrator name (min 2 characters).'),
@@ -12,14 +11,14 @@ const hospitalDemoSchema = z.object({
 		.string()
 		.trim()
 		.refine(
-			(val) => MOBILE_REGEX.test(val.replaceAll(/\s+/g, '')),
+			isValidIndianMobile,
 			'Enter a valid 10-digit Indian mobile / WhatsApp number (e.g. 9876543210).',
 		),
 	email: z
 		.string()
 		.trim()
 		.optional()
-		.refine((val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val), 'Enter a valid work email address.'),
+		.refine((val) => !val || isValidEmail(val), 'Enter a valid work email address.'),
 	clinicName: z.string().trim().min(2, 'Enter your hospital or multi-branch organization name.'),
 	city: z.string().trim().optional(),
 	specialty: z.string().trim().min(1),
@@ -36,12 +35,16 @@ type DemoResult = {
 
 export function HospitalDemoForm({ selectedTierLabel }: { selectedTierLabel?: string }) {
 	const baseId = useId();
+	const successRef = useRef<HTMLDivElement>(null);
 	const [serverError, setServerError] = useState('');
+	const [liveAnnouncement, setLiveAnnouncement] = useState('');
 	const [submitted, setSubmitted] = useState<DemoResult | null>(null);
 
 	const {
 		register,
 		handleSubmit,
+		setValue,
+		reset,
 		formState: { errors, isSubmitting },
 	} = useForm<HospitalDemoValues>({
 		resolver: zodResolver(hospitalDemoSchema),
@@ -58,6 +61,18 @@ export function HospitalDemoForm({ selectedTierLabel }: { selectedTierLabel?: st
 		},
 	});
 
+	useEffect(() => {
+		if (selectedTierLabel) {
+			setValue('specialty', selectedTierLabel);
+		}
+	}, [selectedTierLabel, setValue]);
+
+	useEffect(() => {
+		if (submitted) {
+			successRef.current?.focus();
+		}
+	}, [submitted]);
+
 	const onSubmit = async (values: HospitalDemoValues) => {
 		setServerError('');
 		try {
@@ -66,12 +81,17 @@ export function HospitalDemoForm({ selectedTierLabel }: { selectedTierLabel?: st
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({
 					...values,
+					mobile: normalizeIndianMobile(values.mobile),
 					sourcePath: '/hospital',
 				}),
 			});
-			const data = (await res.json()) as { error?: string; leadId?: string; callbackWindow?: string };
-			if (!res.ok || !data.leadId) {
-				setServerError(data.error || 'Could not submit hospital demo request. Please try again.');
+			const data = (await res.json().catch(() => null)) as
+				| { error?: string; leadId?: string; callbackWindow?: string }
+				| null;
+			if (!res.ok || !data?.leadId) {
+				const msg = data?.error || 'Could not submit hospital demo request. Please try again.';
+				setServerError(msg);
+				setLiveAnnouncement(msg);
 				return;
 			}
 			setSubmitted({
@@ -79,35 +99,56 @@ export function HospitalDemoForm({ selectedTierLabel }: { selectedTierLabel?: st
 				callbackWindow: data.callbackWindow || 'Within 2–4 business hours',
 				doctorName: values.doctorName,
 			});
+			setLiveAnnouncement('Hospital demo request submitted successfully.');
 		} catch {
-			setServerError('Network error while connecting to the server. Please try again.');
+			const msg = 'Network error while connecting to the server. Please try again.';
+			setServerError(msg);
+			setLiveAnnouncement(msg);
 		}
 	};
 
-	if (submitted) {
-		return (
-			<div className="demo-form-card" role="status" aria-live="polite">
-				<div className="success-notice" style={{ margin: 0 }}>
-					<p style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 15 }}>
-						<CheckCircle2 size={20} aria-hidden="true" /> Hospital Demo Request Logged ({submitted.leadId})
-					</p>
-					<p style={{ marginTop: 10 }}>
-						Thank you, <strong>{submitted.doctorName}</strong>. Our hospital onboarding team has been notified and will connect with you{' '}
-						<strong>{submitted.callbackWindow}</strong>.
-					</p>
-					<p style={{ marginTop: 10, fontSize: 12 }}>
-						Phase-1 provisioning maintains full manual verification and 2–4 business hour credential handover.
-					</p>
-				</div>
-				<button type="button" className="btn btn-outline" style={{ marginTop: 18, width: '100%' }} onClick={() => setSubmitted(null)}>
-					Submit Another Hospital Inquiry
-				</button>
-			</div>
-		);
-	}
-
 	return (
-		<form className="demo-form-card" onSubmit={handleSubmit(onSubmit)} noValidate aria-labelledby={`${baseId}-heading`}>
+		<div className="demo-form-card">
+			<div className="visually-hidden" aria-live="polite">
+				{liveAnnouncement}
+			</div>
+			{submitted ? (
+				<div ref={successRef} tabIndex={-1} role="status">
+					<div className="success-notice" style={{ margin: 0 }}>
+						<p style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 15 }}>
+							<CheckCircle2 size={20} aria-hidden="true" /> Hospital Demo Request Logged ({submitted.leadId})
+						</p>
+						<p style={{ marginTop: 10 }}>
+							Thank you, <strong>{submitted.doctorName}</strong>. Our hospital onboarding team has been notified and will connect with you{' '}
+							<strong>{submitted.callbackWindow}</strong>.
+						</p>
+						<p style={{ marginTop: 10, fontSize: 12 }}>
+							Phase-1 provisioning maintains full manual verification and 2–4 business hour credential handover.
+						</p>
+					</div>
+					<button
+						type="button"
+						className="btn btn-outline"
+						style={{ marginTop: 18, width: '100%' }}
+						onClick={() => {
+							setSubmitted(null);
+							setLiveAnnouncement('');
+							reset({
+								doctorName: '',
+								mobile: '',
+								email: '',
+								clinicName: '',
+								city: '',
+								specialty: selectedTierLabel || 'Hospital Enterprise (Multi-Branch + Pharmacy)',
+								timeWindow: 'Morning (9:00 AM – 12:00 PM IST)',
+							});
+						}}
+					>
+						Submit Another Hospital Inquiry
+					</button>
+				</div>
+			) : (
+				<form onSubmit={handleSubmit(onSubmit)} noValidate aria-labelledby={`${baseId}-heading`}>
 			<h3 id={`${baseId}-heading`}>Schedule a Hospital Management Walkthrough</h3>
 			<p>
 				Review multi-branch workflows, batch-wise FEFO pharmacy expiry blocking, room &amp; bed occupancy, and ORVIA AI assistance with our team.
@@ -251,5 +292,7 @@ export function HospitalDemoForm({ selectedTierLabel }: { selectedTierLabel?: st
 				<ShieldCheck size={14} aria-hidden="true" /> Public inquiry only. Never submit patient clinical records in this form.
 			</p>
 		</form>
+			)}
+		</div>
 	);
 }

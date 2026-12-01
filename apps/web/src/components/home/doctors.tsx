@@ -4,7 +4,7 @@ import { SITE } from '@/constants/site';
 
 export function Doctors() {
 	return (
-		<section id="privacy-architecture" className="doctors-section" aria-labelledby="privacy-arch-title">
+		<section id="privacy-architecture" className="doctors-section deferred-section" aria-labelledby="privacy-arch-title">
 			<img
 				src={SITE.doctors}
 				alt="Clinician reassuring a patient during a consultation in a digital clinic"
@@ -34,7 +34,7 @@ export function Doctors() {
 							<Lock />
 							<div>
 								<strong>Zero raw card/bank storage &amp; PII-scrubbed logs</strong>
-								<span>Payments settle via Razorpay / Cashfree; public forms exclude clinical fields and scrub PII from logs.</span>
+								<span>Payments settle via Cashfree Payments; public forms exclude clinical fields and scrub PII from logs.</span>
 							</div>
 						</li>
 						<li>
