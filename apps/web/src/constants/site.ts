@@ -12,7 +12,10 @@ export const SITE = {
 	/** Horizontal wordmark-only with heartbeat lines — transparent BG, 588×106 */
 	logoWordmarkOnly: '/logos/mediquore-wordmark-only.png',
 	/** Public MediQuore profile URLs (LinkedIn, Instagram, Facebook, ...) for schema.org `sameAs`. */
-	socialProfiles: [] as string[],
+	socialProfiles: [
+		'https://www.linkedin.com/company/145519917/',
+		'https://www.instagram.com/mediquore/',
+	],
 	hero: '/hero-doctor.jpg',
 	home: '/images/ecosystem-doctor-tablet-hd.jpg',
 	doctors: '/images/privacy-consultation-care.jpg',
