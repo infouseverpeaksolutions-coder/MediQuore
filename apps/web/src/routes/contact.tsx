@@ -111,10 +111,23 @@ export default function ContactPage() {
 			<div className="page-top">
 				<h1>Contact Us</h1>
 				<p>
-					Reach out for onboarding assistance, GST invoices, DPDP privacy inquiries, or partnership questions.
+					Reach out to <strong>{SITE.legalName}</strong> (a digital product by{' '}
+					<a href={SITE.parentUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--mq-green-deep)', fontWeight: 600 }}>
+						{SITE.parentCompany}
+					</a>
+					) for onboarding assistance, GST invoices, DPDP privacy inquiries, or support.
 				</p>
 			</div>
 			<div className="section" style={{ paddingTop: 12, paddingBottom: 0, maxWidth: 720 }}>
+				<div className="contact-direct-item" style={{ marginBottom: 12, background: '#fff' }}>
+					<strong>Registered Business Entity</strong>
+					<span>
+						{SITE.legalName} · Digital healthcare SaaS product of{' '}
+						<a href={SITE.parentUrl} target="_blank" rel="noopener noreferrer">
+							{SITE.parentCompany} ({SITE.parentDomain})
+						</a>
+					</span>
+				</div>
 				<div className="contact-direct-grid">
 					<div className="contact-direct-item">
 						<strong>Email</strong>

@@ -282,7 +282,8 @@ export function PlanOptions() {
 					Complete Onboarding Details for {activePlan.name}
 				</h2>
 				<p style={{ fontSize: 13, color: 'var(--mq-text-secondary)', marginTop: 8, lineHeight: 1.7 }}>
-					Enter your doctor and clinic details before redirecting to {gateway}. No raw card or bank numbers are stored on mediquore.com.
+					Enter your doctor and clinic details before redirecting to {gateway} (billed under{' '}
+					<strong>MediQuore By Everpeak Solutions</strong>). No raw card or bank numbers are stored on mediquore.com.
 				</p>
 
 				<div className="visually-hidden" aria-live="polite">

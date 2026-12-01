@@ -7,7 +7,7 @@ export type LegalSection = {
 export const privacySections: LegalSection[] = [
 	{
 		title: '1. Scope & Applicability',
-		text: 'This Privacy Policy governs the collection, use, storage, processing, and disclosure of personal and sensitive personal data across all web and mobile surfaces owned and operated by MediQuore, powered by EverPeak Solutions (“MediQuore”, “we”, “our”, “us”), including:',
+		text: 'This Privacy Policy governs the collection, use, storage, processing, and disclosure of personal and sensitive personal data across all web and mobile surfaces owned and operated by MediQuore By Everpeak Solutions, a digital healthcare SaaS product of Everpeak Solutions (everpeaksolutions.in) (“MediQuore”, “Everpeak Solutions”, “we”, “our”, “us”), including:',
 		bullets: [
 			'mediquore.com — Public Website, Demo Capture & Subscription Onboarding Portal.',
 			'md.mediquore.com — Doctor, Clinic & Hospital EMR Workspace.',
@@ -58,14 +58,14 @@ export const privacySections: LegalSection[] = [
 	},
 	{
 		title: '8. Data Principal Rights & Grievance Contact',
-		text: 'You may request access, correction, withdrawal of consent, or deletion of your onboarding or contact records at any time by contacting our Grievance & Privacy Team at mediquore@gmail.com or +91 74008 81232 (Gravity Mall, 5th Floor, Vijay Nagar, Indore, Madhya Pradesh 452010). Do not email medical emergencies or confidential clinical attachments to public support addresses.',
+		text: 'You may request access, correction, withdrawal of consent, or deletion of your onboarding or contact records at any time by contacting MediQuore By Everpeak Solutions (everpeaksolutions.in) Grievance & Privacy Team at mediquore@gmail.com or +91 74008 81232 (Gravity Mall, 5th Floor, Vijay Nagar, Indore, Madhya Pradesh 452010). Do not email medical emergencies or confidential clinical attachments to public support addresses.',
 	},
 ];
 
 export const termsSections: LegalSection[] = [
 	{
 		title: '1. Acceptance of Terms & Updates',
-		text: 'By accessing, browsing, registering on, or subscribing to mediquore.com, md.mediquore.com, or the MediQuore Patient Companion App (collectively, the “Platform”), owned and operated by MediQuore / EverPeak Solutions, you agree to be bound by these Terms & Conditions and our Privacy Policy. We may revise these Terms from time to time; continued use of the Platform after updates are published constitutes acceptance of the revised Terms.',
+		text: 'By accessing, browsing, registering on, or subscribing to mediquore.com, md.mediquore.com, or the MediQuore Patient Companion App (collectively, the “Platform”), owned and operated by MediQuore By Everpeak Solutions — a digital healthcare product of Everpeak Solutions (everpeaksolutions.in), you agree to be bound by these Terms & Conditions and our Privacy Policy. We may revise these Terms from time to time; continued use of the Platform after updates are published constitutes acceptance of the revised Terms.',
 	},
 	{
 		title: '2. Platform Scope & Three-Surface Ecosystem',
@@ -87,7 +87,7 @@ export const termsSections: LegalSection[] = [
 	},
 	{
 		title: '4. Products, Services & INR Pricing',
-		text: 'All subscription plans and hospital modules offered on mediquore.com are priced transparently in Indian Rupees (INR) with upfront 18% GST disclosure and 0% consultation commission:',
+		text: 'All subscription plans and hospital modules offered on mediquore.com are billed under MediQuore By Everpeak Solutions (Everpeak Solutions, everpeaksolutions.in) and priced transparently in Indian Rupees (INR) with upfront 18% GST disclosure and 0% consultation commission:',
 		bullets: [
 			'Starter Pack & Premium AI (Clinics & Solo Doctors): Monthly or annual INR SaaS subscriptions processed via Cashfree Payments.',
 			'Hospital Standard & Hospital Enterprise: Custom INR multi-department hospital deployments quoted via demo/sales inquiry.',
@@ -95,7 +95,7 @@ export const termsSections: LegalSection[] = [
 	},
 	{
 		title: '5. Intellectual Property & Limited License',
-		text: 'All software architecture, source code, user interfaces, trademarks, VITA AI / ORVIA AI workflows, documentation, and visual assets on the Platform remain the exclusive intellectual property of MediQuore / EverPeak Solutions. Active subscribers receive a limited, non-exclusive, non-transferable, non-sublicensable license to use the Platform solely for lawful healthcare management during their paid subscription term.',
+		text: 'All software architecture, source code, user interfaces, trademarks, VITA AI / ORVIA AI workflows, documentation, and visual assets on the Platform remain the exclusive intellectual property of MediQuore By Everpeak Solutions (Everpeak Solutions, everpeaksolutions.in). Active subscribers receive a limited, non-exclusive, non-transferable, non-sublicensable license to use the Platform solely for lawful healthcare management during their paid subscription term.',
 	},
 	{
 		title: '6. Acceptable Use & Security Restrictions',
@@ -107,7 +107,7 @@ export const termsSections: LegalSection[] = [
 	},
 	{
 		title: '8. Limitation of Liability',
-		text: 'To the maximum extent permitted under Indian law, MediQuore and EverPeak Solutions (including directors, employees, and technology partners) shall not be liable for any indirect, incidental, special, punitive, or consequential damages, loss of clinical revenue, or interruption arising from third-party network failures, user credential misuse, or unauthorized clinical reliance without doctor sign-off.',
+		text: 'To the maximum extent permitted under Indian law, MediQuore By Everpeak Solutions and Everpeak Solutions (everpeaksolutions.in), including directors, employees, and technology partners, shall not be liable for any indirect, incidental, special, punitive, or consequential damages, loss of clinical revenue, or interruption arising from third-party network failures, user credential misuse, or unauthorized clinical reliance without doctor sign-off.',
 	},
 	{
 		title: '9. Governing Law & Exclusive Jurisdiction',
@@ -118,7 +118,7 @@ export const termsSections: LegalSection[] = [
 export const refundSections: LegalSection[] = [
 	{
 		title: '1. Subscription Cancellation Policy',
-		text: 'Monthly and annual MediQuore INR subscriptions may be cancelled at any time prior to the next billing renewal date by writing to mediquore@gmail.com or calling +91 74008 81232 with your registered clinic email and payment reference ID.',
+		text: 'Monthly and annual INR subscriptions for MediQuore By Everpeak Solutions (a digital product by Everpeak Solutions, everpeaksolutions.in) may be cancelled at any time prior to the next billing renewal date by writing to mediquore@gmail.com or calling +91 74008 81232 with your registered clinic email and payment reference ID.',
 		bullets: [
 			'Upon cancellation, automatic renewal is stopped immediately and no subsequent recurring charge is billed.',
 			'Your workspace access on md.mediquore.com remains active until the end of the already-paid billing cycle.',
@@ -126,7 +126,7 @@ export const refundSections: LegalSection[] = [
 	},
 	{
 		title: '2. Onboarding Verification Failure & Duplicate Charges',
-		text: 'If practitioner registration verification cannot be completed during Phase-1 manual onboarding, or if a duplicate payment occurs during Cashfree Payments checkout, 100% of the settled subscription amount (including GST) is refunded to the original payment method.',
+		text: 'If practitioner registration verification cannot be completed during Phase-1 manual onboarding, or if a duplicate payment occurs during Cashfree Payments checkout under MediQuore By Everpeak Solutions, 100% of the settled subscription amount (including GST) is refunded to the original payment method.',
 	},
 	{
 		title: '3. 7-Day Initial Onboarding Refund Window',
@@ -134,7 +134,7 @@ export const refundSections: LegalSection[] = [
 	},
 	{
 		title: '4. Refund Processing Timeline & GST Credit Notes',
-		text: 'Once a refund request is approved by MediQuore billing operations:',
+		text: 'Once a refund request is approved by billing operations at MediQuore By Everpeak Solutions (Everpeak Solutions):',
 		bullets: [
 			'Refunds are initiated within 3–5 business days through Cashfree Payments.',
 			'Funds are credited back to the original UPI, debit/credit card, or net-banking account within 5–7 business days depending on issuing bank settlement timelines.',
@@ -143,14 +143,14 @@ export const refundSections: LegalSection[] = [
 	},
 	{
 		title: '5. How to Request a Cancellation or Refund',
-		text: 'Email mediquore@gmail.com or call +91 74008 81232 (Monday–Saturday, 9:00 AM – 7:00 PM IST) with your Payment Reference ID (e.g., MQ-PAY-...) and registered clinic details.',
+		text: 'Contact MediQuore By Everpeak Solutions (everpeaksolutions.in) at mediquore@gmail.com or +91 74008 81232 (Monday–Saturday, 9:00 AM – 7:00 PM IST, Gravity Mall, 5th Floor, Vijay Nagar, Indore, Madhya Pradesh 452010) with your Payment Reference ID (e.g., MQ-PAY-...) and registered clinic details.',
 	},
 ];
 
 export const accessibilitySections: LegalSection[] = [
 	{
 		title: '1. WCAG 2.1 Level AA Commitment',
-		text: 'MediQuore is committed to making mediquore.com accessible to clinicians, clinic administrators, and medical teams of all abilities. Our design system targets WCAG 2.1 Level AA color contrast (at least 4.5:1 for normal text and 3:1 for large text and UI boundaries) across desktop, tablet, and 360px mobile screens.',
+		text: 'MediQuore By Everpeak Solutions (a digital product by Everpeak Solutions, everpeaksolutions.in) is committed to making mediquore.com accessible to clinicians, clinic administrators, and medical teams of all abilities. Our design system targets WCAG 2.1 Level AA color contrast (at least 4.5:1 for normal text and 3:1 for large text and UI boundaries) across desktop, tablet, and 360px mobile screens.',
 	},
 	{
 		title: '2. Keyboard Navigation & Screen Reader Support',

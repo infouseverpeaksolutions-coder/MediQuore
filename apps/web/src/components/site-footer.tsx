@@ -20,7 +20,16 @@ export function SiteFooter() {
 							/>
 						</Link>
 						<p>
-							Doctor-first clinic EMR, isolated per-doctor database privacy, and VITA AI ambient voice-to-prescription drafting.
+							<strong>{SITE.legalName}</strong> — doctor-first clinic EMR, isolated per-doctor database privacy, and VITA AI ambient voice-to-prescription drafting, built as a digital product by{' '}
+							<a
+								className="footer-powered-link"
+								href={SITE.parentUrl}
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								{SITE.parentCompany}
+							</a>
+							.
 						</p>
 						<div className="footer-contact-list">
 							<p className="footer-address">
@@ -65,21 +74,21 @@ export function SiteFooter() {
 					</div>
 				</div>
 				<div className="footer-bottom">
-					<span>© 2026 {SITE.name} ({SITE.domain}). All rights reserved.</span>
+					<span>© 2026 {SITE.legalName} ({SITE.domain}). All rights reserved.</span>
 					<span>
-						India DPDP Act &amp; Gateway KYC Aligned · Manual Handover in 2–4 Business Hours · Powered by{' '}
+						India DPDP Act &amp; Gateway KYC Aligned · Manual Handover in 2–4 Business Hours · A Digital Product by{' '}
 						<a
 							className="footer-powered-link"
-							href="https://everpeaksolutions.in/"
+							href={SITE.parentUrl}
 							target="_blank"
 							rel="noopener noreferrer"
 						>
-							EverPeak Solutions
+							{SITE.parentCompany} ({SITE.parentDomain})
 						</a>
 					</span>
 				</div>
 				<p className="disclaimer">
-					{SITE.domain} is the public product storefront and clinic onboarding portal for MediQuore SaaS software. We do not host a public doctor directory or book direct patient consultations on this website. Phase-1 workspace credentials for md.mediquore.com are manually verified and provisioned by operations within 2–4 business hours after payment settlement. Sample AI outputs shown are illustrative previews; do not submit patient clinical records or emergency requests on public forms.
+					{SITE.domain} is the official product website and clinic onboarding portal for {SITE.legalName}, operated by {SITE.parentCompany} ({SITE.parentDomain}). We do not host a public doctor directory or book direct patient consultations on this website. Phase-1 workspace credentials for md.mediquore.com are manually verified and provisioned by operations within 2–4 business hours after payment settlement. Sample AI outputs shown are illustrative previews; do not submit patient clinical records or emergency requests on public forms.
 				</p>
 			</div>
 		</footer>

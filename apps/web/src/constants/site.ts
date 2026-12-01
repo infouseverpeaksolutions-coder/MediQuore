@@ -1,5 +1,9 @@
 export const SITE = {
 	name: 'MediQuore',
+	legalName: 'MediQuore By Everpeak Solutions',
+	parentCompany: 'Everpeak Solutions',
+	parentDomain: 'everpeaksolutions.in',
+	parentUrl: 'https://everpeaksolutions.in/',
 	tagline: 'Where Tech Meets Care.',
 	domain: 'mediquore.com',
 	mdDomain: 'md.mediquore.com',

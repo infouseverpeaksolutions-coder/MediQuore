@@ -26,7 +26,11 @@ export default function AboutPage() {
 					Built doctor-first across India.
 				</h1>
 				<p>
-					MediQuore builds clinical software that returns consultation time back to physicians, preserves strict patient data boundaries under India DPDP standards, and operates without commission cuts.
+					<strong>{SITE.legalName}</strong> — a digital healthcare SaaS product by{' '}
+					<a href={SITE.parentUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--mq-green-deep)', fontWeight: 600 }}>
+						{SITE.parentCompany} ({SITE.parentDomain})
+					</a>{' '}
+					— builds clinical software that returns consultation time back to physicians, preserves strict patient data boundaries under India DPDP standards, and operates without commission cuts.
 				</p>
 			</div>
 
@@ -112,14 +116,14 @@ export default function AboutPage() {
 				</div>
 
 				<p style={{ fontSize: 13, color: 'var(--mq-text-secondary)', marginTop: 28 }}>
-					MediQuore is powered by{' '}
+					<strong>{SITE.legalName}</strong> is a digital software product operated by{' '}
 					<a
 						className="footer-powered-link"
-						href="https://everpeaksolutions.in/"
+						href={SITE.parentUrl}
 						target="_blank"
 						rel="noopener noreferrer"
 					>
-						EverPeak Solutions
+						{SITE.parentCompany} ({SITE.parentDomain})
 					</a>
 					.
 				</p>

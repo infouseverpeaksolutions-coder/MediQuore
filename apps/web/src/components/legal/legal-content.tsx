@@ -7,7 +7,11 @@ export function LegalContent({ title, sections }: { title: string; sections: Leg
 		<section className="legal-section">
 			<h1>{title}</h1>
 			<p>
-				Last updated: November 2026 · Applicable to {SITE.domain}, {SITE.mdDomain}, and MediQuore Patient Companion App (powered by EverPeak Solutions).
+				Last updated: December 2026 · Operated by <strong>{SITE.legalName}</strong> (a digital SaaS product of{' '}
+				<a href={SITE.parentUrl} target="_blank" rel="noopener noreferrer">
+					{SITE.parentCompany} — {SITE.parentDomain}
+				</a>
+				) · Applicable to {SITE.domain}, {SITE.mdDomain}, and MediQuore Patient Companion App.
 			</p>
 			{sections.map((section) => (
 				<article key={section.title}>
@@ -23,7 +27,7 @@ export function LegalContent({ title, sections }: { title: string; sections: Leg
 				</article>
 			))}
 			<p style={{ marginTop: 28 }}>
-				Questions? Email <a href={`mailto:${SITE.email}`}>{SITE.email}</a>, call <a href={SITE.phoneHref}>{SITE.phone}</a>, visit our <Link to="/contact">Contact Us</Link> page, or <Link to="/">return to MediQuore</Link>.
+				Questions for <strong>{SITE.legalName}</strong>? Email <a href={`mailto:${SITE.email}`}>{SITE.email}</a>, call <a href={SITE.phoneHref}>{SITE.phone}</a>, write to {SITE.address}, visit our <Link to="/contact">Contact Us</Link> page, or <Link to="/">return to MediQuore</Link>.
 			</p>
 		</section>
 	);
