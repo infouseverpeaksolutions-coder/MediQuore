@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { AlertCircle, ArrowRight, Check, Lock } from 'lucide-react';
 import authSession from '@/lib/auth-session';
 import { subscriptionPlans, type SubscriptionPlan } from '@/data/mediquore';
@@ -488,8 +488,13 @@ export function PlanOptions() {
 							</>
 						)}
 					</button>
-					<p className="zone-note" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-						<Lock size={14} aria-hidden="true" /> Following payment, your md.mediquore.com login URL &amp; temporary credentials are delivered manually within 2–4 business hours.
+					<p className="zone-note" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+						<Lock size={14} aria-hidden="true" />
+						<span>
+							All amounts in Indian Rupees (INR). By proceeding, you agree to our{' '}
+							<Link to="/terms">Terms &amp; Conditions</Link>, <Link to="/privacy">Privacy Policy</Link>, and{' '}
+							<Link to="/refund-policy">Refund &amp; Cancellation Policy</Link> (or <Link to="/contact">Contact Us</Link>). Credentials are delivered within 2–4 business hours.
+						</span>
 					</p>
 				</form>
 			</div>

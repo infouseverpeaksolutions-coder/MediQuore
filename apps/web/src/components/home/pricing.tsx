@@ -17,7 +17,7 @@ export function Pricing() {
 					</h2>
 				</div>
 				<p>
-					Choose monthly or annual billing with upfront GST disclosure, WhatsApp/SMS credit bundles, and 2–4 business hour credential handover.
+					Transparent SaaS software pricing in <strong>Indian Rupees (INR)</strong> by <strong>MediQuore By Everpeak Solutions</strong> — monthly or annual subscriptions with upfront 18% GST disclosure, alert credits, and 2–4 business hour workspace setup.
 				</p>
 			</div>
 
@@ -79,7 +79,7 @@ export function Pricing() {
 			</div>
 
 			<p className="pricing-footer">
-				Secured by Cashfree Payments (UPI, Cards &amp; NetBanking). Upon payment confirmation, your personalized <strong>md.mediquore.com</strong> login URL, temporary credentials, and quick-start guide are delivered manually via WhatsApp and email within 2–4 business hours.
+				Billed in <strong>INR</strong> under <strong>MediQuore By Everpeak Solutions</strong> via Cashfree Payments (UPI, Cards &amp; NetBanking). Review our <Link to="/terms">Terms &amp; Conditions</Link>, <Link to="/refund-policy">Refund &amp; Cancellation Policy</Link>, <Link to="/privacy">Privacy Policy</Link>, or <Link to="/contact">Contact Us</Link>.
 			</p>
 		</section>
 	);

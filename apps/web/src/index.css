@@ -949,6 +949,8 @@
 	letter-spacing: 1px;
 }
 .pricing-footer { font-size: 12px; text-align: center; color: var(--mq-text-secondary); margin: 26px auto 0; line-height: 1.8; max-width: 780px; }
+.pricing-footer a,
+.zone-note a { color: var(--mq-green-deep); text-decoration: underline; font-weight: 600; }
 .currency-notice {
 	border: 1px solid #96d6bd;
 	background: var(--mq-mint-pale);

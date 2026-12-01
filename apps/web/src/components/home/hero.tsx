@@ -19,7 +19,11 @@ export function Hero() {
 					Clinic EMR, Teleconsults &amp; AI. <span>Zero Commission.</span>
 				</h1>
 				<p>
-					mediquore.com is your clinic’s digital storefront and onboarding portal—built with dedicated per-doctor database privacy, VITA AI voice-to-prescription drafting, and fast outpatient workflows.
+					<strong>MediQuore By Everpeak Solutions</strong> (a cloud SaaS software product of{' '}
+					<a href="https://everpeaksolutions.in/" target="_blank" rel="noopener noreferrer" style={{ color: '#fff', textDecoration: 'underline' }}>
+						EverPeak Solutions
+					</a>
+					) provides clinics and hospitals with isolated per-doctor database software, VITA AI voice-to-prescription drafting, and automated outpatient SaaS workflows.
 				</p>
 				<div className="hero-buttons">
 					<Link to="/demo" className="btn btn-primary">

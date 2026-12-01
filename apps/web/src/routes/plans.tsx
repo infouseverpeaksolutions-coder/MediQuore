@@ -30,7 +30,11 @@ export default function Plans() {
 					Premium AI.
 				</h1>
 				<p>
-					All plans include upfront 18% GST disclosure, WhatsApp/SMS alert credits, dedicated per-doctor database isolation, and manual md.mediquore.com credential handover within 2–4 business hours.
+					Cloud EMR &amp; VITA AI SaaS software subscriptions by <strong>{SITE.legalName}</strong> (a software product of{' '}
+					<a href={SITE.parentUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--mq-green-deep)', fontWeight: 600 }}>
+						{SITE.parentCompany}
+					</a>
+					). All prices are listed in <strong>Indian Rupees (INR)</strong> with upfront 18% GST disclosure, alert credits, isolated per-doctor databases, and manual md.mediquore.com setup in 2–4 business hours.
 				</p>
 			</div>
 			<PlanOptions />
