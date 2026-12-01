@@ -15,6 +15,10 @@ import { Reviews } from '@/components/home/reviews';
 import { Faq } from '@/components/home/faq';
 import { FinalCta } from '@/components/home/final-cta';
 
+export const links: Route.LinksFunction = () => [
+	{ rel: 'preload', as: 'image', href: '/hero-doctor.jpg', fetchPriority: 'high' },
+];
+
 export function meta({ matches, location }: Route.MetaArgs) {
 	return seo(
 		{ matches, location },
@@ -35,6 +39,9 @@ export function meta({ matches, location }: Route.MetaArgs) {
 					'@context': 'https://schema.org',
 					'@type': 'Organization',
 					name: SITE.name,
+					url: 'https://mediquore.com',
+					logo: `https://mediquore.com${SITE.logoFullNew}`,
+					...(SITE.socialProfiles.length > 0 ? { sameAs: SITE.socialProfiles } : {}),
 					email: SITE.email,
 					telephone: SITE.phone,
 					address: {

@@ -12,6 +12,7 @@ import { createRequestHandler } from '@react-router/express';
 import express, { type Request as ExpressRequest, type Response as ExpressResponse } from 'express';
 import { createRequestHandler as createWebRequestHandler } from 'react-router';
 import { disconnectDatabase } from '@/lib/db.server';
+import { htmlToMarkdown, prefersMarkdown } from '@/lib/markdown.server';
 import { closeMailer } from '@/lib/mailer.server';
 import { createRealtimeServer } from '@/lib/realtime.server';
 import { realtime as realtimeDefinition } from '@/realtime/handler.server';
@@ -194,6 +195,7 @@ function sendCachedEntry(req: ExpressRequest, res: ExpressResponse, entry: SsrCa
 	}
 	res.setHeader('ETag', entry.etag);
 	res.vary('Accept-Encoding');
+	res.vary('Accept');
 
 	if (req.headers['if-none-match'] === entry.etag) {
 		res.status(304).end();
@@ -239,6 +241,25 @@ if (isProduction) {
 		if (!cacheKey) {
 			next();
 			return;
+		}
+
+		// Agents that ask for Markdown get the same page as Markdown, built from the cached HTML render.
+		if (prefersMarkdown(req.headers.accept) && !/\.(txt|xml)$/.test(req.path)) {
+			const entry = ssrCache.get(cacheKey) ?? await renderAndCache(cacheKey, req, webHandler);
+			const contentType = entry?.headers.find(([k]) => k.toLowerCase() === 'content-type')?.[1] ?? '';
+
+			if (entry && contentType.includes('text/html')) {
+				const host = (req.get('host') || 'localhost').toLowerCase();
+				const markdown = htmlToMarkdown(entry.body.toString('utf8'), `https://${host}`);
+
+				res.status(200);
+				res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+				res.setHeader('Cache-Control', 'public, max-age=300');
+				res.setHeader('x-markdown-tokens', String(Math.ceil(markdown.length / 4)));
+				res.vary('Accept');
+				res.send(req.method === 'HEAD' ? undefined : markdown);
+				return;
+			}
 		}
 
 		const now = Date.now();

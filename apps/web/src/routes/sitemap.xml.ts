@@ -6,6 +6,9 @@ type SitemapEntry = {
 	lastmod?: string;
 };
 
+// Set when the server process starts, so it moves forward with every deploy.
+const BUILD_DATE = new Date().toISOString().slice(0, 10);
+
 const STATIC_PATHS = [
 	'/',
 	'/platform',
@@ -49,7 +52,7 @@ function serializeSitemap(origin: string, entries: SitemapEntry[]): string {
 
 export async function loader({ request }: Route.LoaderArgs) {
 	const origin = siteOrigin(request);
-	const entries: SitemapEntry[] = STATIC_PATHS.map((path) => ({ path }));
+	const entries: SitemapEntry[] = STATIC_PATHS.map((path) => ({ path, lastmod: BUILD_DATE }));
 
 	return new Response(serializeSitemap(origin, entries), {
 		headers: {
